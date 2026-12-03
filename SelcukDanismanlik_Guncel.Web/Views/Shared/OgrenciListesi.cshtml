@@ -1,0 +1,343 @@
+@model OgrenciListeSayfa
+@removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    ViewData["Title"] = Model.Baslik;
+    var f = Model.Filtre;
+    var yon = Model.YoneticiGorunumu;
+    var tum = Model.TumKartlar;
+    var ganolar = tum.Where(k => k.Api.Gano.HasValue).Select(k => k.Api.Gano!.Value).ToList();
+    var uyruklar = tum.Select(k => k.Api.Uyruk).Where(u => u != null).Distinct().OrderBy(u => u == "T.C." ? "" : u).Select(u => u!).ToList();
+
+    string Url(Dictionary<string, string> p) =>
+        Model.SayfaAdresi + (p.Count == 0 ? "" : "?" + string.Join("&", p.Select(x => $"{x.Key}={Uri.EscapeDataString(x.Value)}")));
+    string SiralaUrl(string s) { var p = f.Parametreler(); p["Siralama"] = s; return Url(p); }
+    string DegerAdi(string anahtar, string deger) => anahtar switch
+    {
+        "Bolum" => Model.Birimler.FirstOrDefault(b => b.BirimKod == deger)?.BirimAdi ?? deger,
+        "Danisman" => deger == "Yok" ? "Atanmamış" : Model.Personeller.FirstOrDefault(p => p.SicilNo == deger)?.TamAd ?? deger,
+        "Mezun" => deger switch { "Olabilir" => "Mezun olabilir", "Olamaz" => "Mezun olamaz", _ => deger },
+        "Uyruk" => deger == "Yabanci" ? "Yabancı uyruklu (hepsi)" : deger,
+        "Engel" => deger switch { "Herhangi" => "Engelli (hepsi)", "Resmi" => "Resmi engelli", "GayriResmi" => "Gayri resmi", "Yok" => "Engeli yok", _ => deger },
+        "Burs" => deger switch { "Alan" => "Burs alanlar", "Almayan" => "Burs almayanlar", _ => deger },
+        "Form" => deger == "Dolduran" ? "Dolduranlar" : deger == "Eksik" ? "Doldurmayanlar" : deger,
+        "Rahatsizlik" or "OzelDurum" => "Var",
+        "SehitGazi" => deger == "Yakini" ? "Şehit / gazi yakını (hepsi)" : deger,
+        "GelirOraniMax" => "%" + deger,
+        "Sinif" => deger + ". sınıf",
+        _ => deger
+    };
+    var aktifler = f.AktifFiltreler(DegerAdi).Where(a => !a.Etiket.StartsWith("Koşullar:")).ToList();
+    var kosullar = KosulFiltresi.Coz(f.Kosul);
+    string KosulsuzUrl(int i)
+    {
+        var p = f.Parametreler();
+        var kalan = kosullar.Where((_, j) => j != i).Select(k => $"{k.Alan}~{k.Op}~{k.Deger}").ToList();
+        if (kalan.Count == 0) p.Remove("Kosul"); else p["Kosul"] = string.Join("|", kalan);
+        return Url(p);
+    }
+    var alanJson = System.Text.Json.JsonSerializer.Serialize(KosulFiltresi.Alanlar.Select(a => new { a = a.Ad, e = a.Etiket, t = a.Tur.ToString(), s = a.Secenekler }));
+    var opJson = System.Text.Json.JsonSerializer.Serialize(KosulFiltresi.Operatorler.Select(o => new { k = o.Kod, y = o.Yazi }));
+    var kosulJson = System.Text.Json.JsonSerializer.Serialize(kosullar.Select(k => new { a = k.Alan, o = k.Op, d = k.Deger }));
+    var excelUrl = Model.ExcelAdresi + (f.Parametreler().Count == 0 ? "" : "?" + string.Join("&", f.Parametreler().Select(x => $"{x.Key}={Uri.EscapeDataString(x.Value)}")));
+    var detayAcik = kosullar.Count > 0 || aktifler.Any(a => !new[] { "Arama", "Bölüm", "Sınıf", "Mezuniyet", "Durum" }.Any(x => a.Etiket.StartsWith(x + ":")));
+}
+@{
+    void Secim(string ad, string? deger, IEnumerable<(string Deger, string Yazi)> liste, string bos = "Tümü")
+    {
+        <select name="@ad" id="f_@ad">
+            <option value="">@bos</option>
+            @foreach (var s in liste)
+            {
+                <option value="@s.Deger" selected="@(s.Deger == deger)">@s.Yazi</option>
+            }
+        </select>
+    }
+    IEnumerable<(string, string)> Ayni(IEnumerable<string> l) => l.Select(x => (x, x));
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h1>@Model.Baslik</h1>
+        <p>@Model.AltBaslik</p>
+    </div>
+    <div class="baslik-butonlar">
+        <a href="@excelUrl" class="btn btn-gri">@Gorunum.Ikon("excel") Listeyi Excel'e Aktar</a>
+        @if (!yon)
+        {
+            <a href="/Danisman/NotlarExcel" class="btn btn-gri">@Gorunum.Ikon("not") Notları Excel'e Aktar</a>
+        }
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="stat-kart"><div class="stat-ikon">@Gorunum.Ikon("kisiler")</div><div><div class="stat-deger">@tum.Count</div><div class="stat-etiket">Toplam Öğrenci</div></div></div>
+    <div class="stat-kart"><div class="stat-ikon">@Gorunum.Ikon("grafik")</div><div><div class="stat-deger">@(ganolar.Count > 0 ? Gorunum.Gano(ganolar.Average()) : "—")</div><div class="stat-etiket">Ortalama GANO</div></div></div>
+    <div class="stat-kart"><div class="stat-ikon">@Gorunum.Ikon("kep")</div><div><div class="stat-deger">@tum.Count(k => k.Api.MezunOlabilir)</div><div class="stat-etiket">Mezun Olabilir</div></div></div>
+    @if (yon)
+    {
+        <div class="stat-kart"><div class="stat-ikon">@Gorunum.Ikon("uyari")</div><div><div class="stat-deger">@tum.Count(k => k.OzelDurumlar.Count > 0)</div><div class="stat-etiket">Özel Durumu Olan</div></div></div>
+    }
+    else
+    {
+        <div class="stat-kart"><div class="stat-ikon">@Gorunum.Ikon("not")</div><div><div class="stat-deger">@tum.Sum(k => k.NotSayisi)</div><div class="stat-etiket">Toplam Not</div></div></div>
+    }
+</div>
+
+@if (yon && Model.Birimler.Count > 1)
+{
+    <div class="bolum-chipler">
+        @{ var pTum = f.Parametreler(); pTum.Remove("Bolum"); }
+        <a href="@Url(pTum)" class="bolum-chip @(string.IsNullOrEmpty(f.Bolum) ? "aktif" : "")">Tüm Bölümler</a>
+        @foreach (var b in Model.Birimler)
+        {
+            var p = f.Parametreler(); p["Bolum"] = b.BirimKod;
+            <a href="@Url(p)" class="bolum-chip @(f.Bolum == b.BirimKod ? "aktif" : "")">@b.BirimAdi</a>
+        }
+    </div>
+}
+
+<!-- ===================== DİNAMİK FİLTRE ===================== -->
+<form method="get" action="@Model.SayfaAdresi" class="filtre-kart">
+    @if (!string.IsNullOrEmpty(f.Bolum))
+    {
+        <input type="hidden" name="Bolum" value="@f.Bolum" />
+    }
+    <div class="filtre-satir">
+        <div class="alan genis">
+            <label for="f_Arama">Ara</label>
+            <input type="text" id="f_Arama" name="Arama" value="@f.Arama" placeholder="Ad, soyad veya öğrenci no" />
+        </div>
+        <div class="alan">
+            <label for="f_Sinif">Sınıf</label>
+            @{ Secim("Sinif", f.Sinif?.ToString(), Enumerable.Range(1, 6).Select(i => (i.ToString(), i + ". sınıf"))); }
+        </div>
+        <div class="alan">
+            <label for="f_Mezun">Mezuniyet</label>
+            @{ Secim("Mezun", f.Mezun, new[] { ("Olabilir", "Mezun olabilir"), ("Olamaz", "Mezun olamaz") }); }
+        </div>
+        <div class="alan">
+            <label for="f_Durum">Öğrenim Durumu</label>
+            @{ Secim("Durum", f.Durum, Ayni(Secenekler.OgrenimDurumlari)); }
+        </div>
+        <div class="alan">
+            <label for="f_Siralama">Sırala</label>
+            @{ Secim("Siralama", f.Siralama, new[] { ("Gano", "GANO (yüksek → düşük)"), ("Sinif", "Sınıf"), ("Puan", "Burs puanı"), ("Gelir", "Kişi başı gelir (düşük → yüksek)") }, "Ada göre"); }
+        </div>
+    </div>
+
+    <details class="filtre-detay" open="@detayAcik">
+        <summary>@Gorunum.Ikon("filtre") Detaylı filtre</summary>
+        <div class="filtre-satir">
+            <div class="alan"><label>GANO en az</label><input type="number" name="GanoMin" value="@(f.GanoMin?.ToString(System.Globalization.CultureInfo.InvariantCulture))" min="0" max="4" step="0.01" /></div>
+            <div class="alan"><label>GANO en çok</label><input type="number" name="GanoMax" value="@(f.GanoMax?.ToString(System.Globalization.CultureInfo.InvariantCulture))" min="0" max="4" step="0.01" /></div>
+            <div class="alan"><label for="f_Uyruk">Uyruk</label>@{ Secim("Uyruk", f.Uyruk, new[] { ("Yabanci", "Yabancı uyruklu (hepsi)") }.Concat(uyruklar.Select(u => (u, u)))); }</div>
+        </div>
+        <div class="filtre-satir">
+            <div class="alan"><label for="f_IkametIl">Yaşadığı il</label>@{ Secim("IkametIl", f.IkametIl, Ayni(Secenekler.Iller)); }</div>
+            <div class="alan"><label for="f_AileIl">Ailenin ili</label>@{ Secim("AileIl", f.AileIl, Ayni(Secenekler.Iller)); }</div>
+            <div class="alan"><label for="f_AnneBaba">Anne-baba durumu</label>@{ Secim("AnneBaba", f.AnneBaba, Ayni(Secenekler.AnneBabaDurumu)); }</div>
+            <div class="alan"><label for="f_SehitGazi">Şehit / gazi</label>@{ Secim("SehitGazi", f.SehitGazi, new[] { ("Yakini", "Şehit / gazi yakını (hepsi)") }.Concat(Secenekler.SehitGazi.Select(x => (x, x)))); }</div>
+            <div class="alan"><label for="f_Engel">Engel durumu</label>@{ Secim("Engel", f.Engel, new[] { ("Herhangi", "Engelli (hepsi)"), ("Resmi", "Resmi engelli"), ("GayriResmi", "Gayri resmi"), ("Yok", "Engeli yok") }); }</div>
+        </div>
+        <div class="filtre-satir">
+            <div class="alan"><label for="f_GelirOraniMax">Kişi başı gelir</label>@{ Secim("GelirOraniMax", f.GelirOraniMax?.ToString(), new[] { ("25", "≤ asgari ücretin %25'i"), ("40", "≤ %40"), ("60", "≤ %60"), ("80", "≤ %80"), ("100", "≤ asgari ücret") }); }</div>
+            <div class="alan"><label for="f_Barinma">Barınma</label>@{ Secim("Barinma", f.Barinma, Ayni(Secenekler.Barinma)); }</div>
+            <div class="alan"><label for="f_Calisma">Çalışma</label>@{ Secim("Calisma", f.Calisma, Ayni(Secenekler.Calisma)); }</div>
+            <div class="alan"><label for="f_Burs">Burs</label>@{ Secim("Burs", f.Burs, new[] { ("Alan", "Burs alanlar"), ("Almayan", "Burs almayanlar"), (Secenekler.KykBursu, Secenekler.KykBursu), (Secenekler.KykKredisi, Secenekler.KykKredisi), (Secenekler.DigerBurs, Secenekler.DigerBurs) }); }</div>
+            <div class="alan"><label>Burs puanı en az</label><input type="number" name="BursPuaniMin" value="@f.BursPuaniMin" min="0" max="100" /></div>
+        </div>
+        <div class="filtre-satir">
+            <div class="alan"><label for="f_Rahatsizlik">Rahatsızlık</label>@{ Secim("Rahatsizlik", f.Rahatsizlik, new[] { ("Var", "Kronik rahatsızlığı olan") }); }</div>
+            <div class="alan"><label for="f_OzelDurum">Özel durum</label>@{ Secim("OzelDurum", f.OzelDurum, new[] { ("Var", "Özel durumu olan") }); }</div>
+            <div class="alan"><label for="f_Form">Bilgi formu</label>@{ Secim("Form", f.Form, new[] { ("Dolduran", "Dolduranlar"), ("Eksik", "Doldurmayanlar") }); }</div>
+            <div class="alan"><label for="f_Takip">Öncelikli takip</label>@{ Secim("Takip", f.Takip, new[] { ("Evet", "Takiptekiler") }); }</div>
+            @if (yon)
+            {
+                <div class="alan"><label for="f_Danisman">Danışman</label>@{ Secim("Danisman", f.Danisman, new[] { ("Yok", "Danışmanı atanmamış") }.Concat(Model.Personeller.OrderBy(p => p.Ad).Select(p => (p.SicilNo, p.TamAd)))); }</div>
+            }
+        </div>
+
+        <!-- Gelişmiş: istenen her alan için koşul (alan · koşul · değer), hepsi VE ile bağlanır -->
+        <div class="alan" style="margin-top:12px">
+            <label>Gelişmiş koşullar <small style="display:inline;font-weight:500">(ör. GANO &gt; 3,5 ve uyruk = T.C.)</small></label>
+            <div class="kosul-liste" id="kosulListe"></div>
+            <button type="button" class="btn btn-cizgili btn-kucuk" id="kosulEkle" style="margin-top:8px">@Gorunum.Ikon("arti") Koşul ekle</button>
+            <input type="hidden" name="Kosul" id="kosulGizli" value="@f.Kosul" />
+        </div>
+    </details>
+
+    <div style="display:flex;gap:8px;margin-top:14px">
+        <button type="submit" class="btn btn-sari">@Gorunum.Ikon("filtre") Filtrele</button>
+        <a href="@Model.SayfaAdresi" class="btn btn-gri">Temizle</a>
+    </div>
+</form>
+
+@if (aktifler.Count > 0 || kosullar.Count > 0)
+{
+    <div class="aktif-filtreler">
+        <span class="etiket">Aktif filtreler:</span>
+        @foreach (var a in aktifler)
+        {
+            <a href="@Url(a.Kalan)" class="filtre-chip" title="Kaldır">@a.Etiket ✕</a>
+        }
+        @for (int i = 0; i < kosullar.Count; i++)
+        {
+            <a href="@KosulsuzUrl(i)" class="filtre-chip" title="Kaldır">@KosulFiltresi.Yazi(kosullar[i]) ✕</a>
+        }
+    </div>
+}
+
+<!-- ===================== LİSTE ===================== -->
+<section class="kart">
+    <div class="kart-baslik">
+        <h3>@Gorunum.Ikon("kisiler") Öğrenci Listesi</h3>
+        <span class="sonuc-sayisi">@Model.Kartlar.Count / @tum.Count öğrenci</span>
+    </div>
+    <div class="tablo-kutu">
+        <table class="tablo">
+            <thead>
+                <tr>
+                    <th><a href="@SiralaUrl("Ad")">Öğrenci</a></th>
+                    <th><a href="@SiralaUrl("Sinif")">Sınıf</a></th>
+                    <th><a href="@SiralaUrl("Gano")">GANO</a></th>
+                    <th>Uyruk</th>
+                    <th>Mezuniyet</th>
+                    @if (yon) { <th>Danışman</th> }
+                    <th><a href="@SiralaUrl("Puan")">Burs Puanı</a></th>
+                    <th>Durum</th>
+                    <th class="sag">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Kartlar.Count == 0)
+                {
+                    <tr><td colspan="9" class="bos-satir">Filtreye uyan öğrenci bulunamadı.</td></tr>
+                }
+                @foreach (var k in Model.Kartlar)
+                {
+                    var o = k.Api;
+                    <tr>
+                        <td>
+                            <div class="kisi">
+                                <div class="kisi-avatar">@FotoServisi.BasHarfler(o.AdSoyad)</div>
+                                <div><strong>@o.AdSoyad</strong> @if (k.Takip != null) { <span class="rozet kirmizi" title="@k.Takip.Neden">⚑ Takip</span> }<small>@o.OgrenciNo</small></div>
+                            </div>
+                        </td>
+                        <td>@o.Sinif</td>
+                        <td><strong>@Gorunum.Gano(o.Gano)</strong></td>
+                        <td>@(o.Uyruk ?? "—")</td>
+                        <td>
+                            @if (o.MezunOlabilir) { <span class="rozet yesil">Mezun olabilir</span> }
+                            else { <span class="rozet">Olamaz</span> }
+                        </td>
+                        @if (yon)
+                        {
+                            <td>
+                                @if (o.Danisman == null) { <span class="rozet kirmizi">Atanmamış</span> }
+                                else { @o.Danisman.TamAd }
+                            </td>
+                        }
+                        <td>
+                            @if (k.Puan == null) { <span class="rozet">Form yok</span> }
+                            else if (k.Puan.Elendi) { <span class="rozet kirmizi" title="@string.Join(", ", k.Puan.ElemeNedenleri)">Elendi</span> }
+                            else { <strong class="puan @Gorunum.PuanSinif(k.Puan.Puan)">@k.Puan.Puan</strong>@(k.Puan.EkPuan > 0 ? $" +{k.Puan.EkPuan}" : "") }
+                        </td>
+                        <td>
+                            <div class="rozetler">
+                                <span class="rozet @Gorunum.DurumRenk(o.OgrenciDurumu)">@o.OgrenciDurumu</span>
+                                @if (!string.IsNullOrWhiteSpace(k.Form?.KronikHastalik)) { <span class="rozet kirmizi">Rahatsızlık</span> }
+                                @if (Secenekler.SehitGaziYakini(k.Form?.SehitGaziYakinligi)) { <span class="rozet lacivert">Şehit / gazi</span> }
+                            </div>
+                        </td>
+                        <td>
+                            <div class="islemler">
+                                @if (!yon)
+                                {
+                                    <a href="/OgrenciDosyasi/Detay/@o.OgrenciNo#notlar" class="btn btn-sari btn-kucuk">Not Düş</a>
+                                }
+                                <a href="/OgrenciDosyasi/Detay/@o.OgrenciNo" class="btn btn-cizgili btn-kucuk">Profil</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            var ALANLAR = @Html.Raw(alanJson);
+            var OPLAR = @Html.Raw(opJson);
+            var MEVCUT = @Html.Raw(kosulJson);
+            var TURE_GORE = {
+                Sayi: ['esit', 'esitdegil', 'bu', 'bue', 'ku', 'kue', 'dolu', 'bos'],
+                Metin: ['esit', 'esitdegil', 'icerir', 'dolu', 'bos'],
+                EvetHayir: ['esit', 'esitdegil']
+            };
+            var liste = document.getElementById('kosulListe');
+            var gizli = document.getElementById('kosulGizli');
+
+            function el(tag, ozellik) { var e = document.createElement(tag); Object.assign(e, ozellik || {}); return e; }
+
+            function degerAlani(alan, deger) {
+                if (alan.t === 'EvetHayir' || alan.s) {
+                    var s = el('select', { className: 'kosul-deger' });
+                    (alan.t === 'EvetHayir' ? ['Evet', 'Hayır'] : alan.s).forEach(function (v) { s.appendChild(el('option', { value: v, textContent: v })); });
+                    if (deger) s.value = deger;
+                    return s;
+                }
+                return el('input', { type: alan.t === 'Sayi' ? 'text' : 'text', className: 'kosul-deger', value: deger || '', placeholder: alan.t === 'Sayi' ? 'Sayı (ör. 3,5)' : 'Değer', inputMode: alan.t === 'Sayi' ? 'decimal' : 'text' });
+            }
+
+            function satirEkle(k) {
+                var satir = el('div', { className: 'kosul-satir' });
+                var alanSec = el('select', { className: 'kosul-alan' });
+                ALANLAR.forEach(function (a) { alanSec.appendChild(el('option', { value: a.a, textContent: a.e })); });
+                var opSec = el('select', { className: 'kosul-op' });
+                var degerKutu = el('span');
+                var sil = el('button', { type: 'button', className: 'btn btn-gri btn-kucuk', textContent: '✕', title: 'Koşulu kaldır' });
+
+                function alanDegisti(op, deger) {
+                    var alan = ALANLAR.find(function (a) { return a.a === alanSec.value; });
+                    opSec.innerHTML = '';
+                    OPLAR.filter(function (o) { return TURE_GORE[alan.t].indexOf(o.k) >= 0; })
+                        .forEach(function (o) { opSec.appendChild(el('option', { value: o.k, textContent: o.y })); });
+                    if (op) opSec.value = op;
+                    degerKutu.innerHTML = '';
+                    degerKutu.appendChild(degerAlani(alan, deger));
+                    opDegisti();
+                }
+                function opDegisti() {
+                    var d = degerKutu.firstChild;
+                    if (d) d.style.visibility = (opSec.value === 'dolu' || opSec.value === 'bos') ? 'hidden' : 'visible';
+                }
+                alanSec.addEventListener('change', function () { alanDegisti(); });
+                opSec.addEventListener('change', opDegisti);
+                sil.addEventListener('click', function () { satir.remove(); });
+
+                if (k) alanSec.value = k.a;
+                alanDegisti(k && k.o, k && k.d);
+                [alanSec, opSec, degerKutu, sil].forEach(function (x) { satir.appendChild(x); });
+                liste.appendChild(satir);
+            }
+
+            document.getElementById('kosulEkle').addEventListener('click', function () { satirEkle(); });
+            MEVCUT.forEach(satirEkle);
+
+            gizli.form.addEventListener('submit', function () {
+                var parcalar = [];
+                liste.querySelectorAll('.kosul-satir').forEach(function (s) {
+                    var d = s.querySelector('.kosul-deger');
+                    var deger = (d ? d.value : '').replace(/[~|]/g, ' ').trim();
+                    var op = s.querySelector('.kosul-op').value;
+                    if (deger === '' && op !== 'dolu' && op !== 'bos') return;
+                    parcalar.push(s.querySelector('.kosul-alan').value + '~' + op + '~' + deger);
+                });
+                gizli.value = parcalar.join('|');
+                if (!gizli.value) gizli.disabled = true;
+            });
+        })();
+    </script>
+}

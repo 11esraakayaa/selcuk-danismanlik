@@ -1,0 +1,113 @@
+@model DanismanAnaSayfa
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    var p = Model.Personel;
+    var aktif = Model.Kartlar.Where(k => k.Api.OgrenciDurumu != "Pasif").ToList();
+    var ganolar = aktif.Where(k => k.Api.Gano.HasValue).Select(k => k.Api.Gano!.Value).ToList();
+}
+
+@if (Model.AktifIzin is { } izin)
+{
+    <div class="bant bant-bilgi">⚑ @izin.Baslangic.ToString("dd.MM.yyyy") – @izin.Bitis.ToString("dd.MM.yyyy") arası <strong>@izin.Tur</strong> kaydınız var. Öğrencileriniz bu süre için bilgilendirilir. <a href="/Izinler">İzinlerim</a></div>
+}
+
+<section class="hero">
+    <div class="hero-foto">
+        @if (Model.Foto != null)
+        {
+            <img src="@Model.Foto" alt="" />
+        }
+        else
+        {
+            @FotoServisi.BasHarfler(User.AdSoyad())
+        }
+    </div>
+    <div>
+        <h2>Hoş geldiniz, @User.AdSoyad()</h2>
+        <p>@(p?.BirimAdi) · @(p?.Fakulte)</p>
+        <div class="chipler">
+            <span class="chip">Sicil No: @User.Kimlik()</span>
+            <span class="chip">@(Model.BolumBaskaniOlarak ? "Bölüm Başkanı · Danışman görünümü" : "Akademik Danışman")</span>
+            <span class="chip">@Model.Kartlar.Count öğrenci</span>
+        </div>
+    </div>
+</section>
+
+<div class="stat-grid">
+    <a href="/Danisman/Ogrenciler" class="stat-kart"><div class="stat-ikon">@Gorunum.Ikon("kisiler")</div><div><div class="stat-deger">@Model.Kartlar.Count</div><div class="stat-etiket">Danışman Olduğum Öğrenci</div></div></a>
+    <div class="stat-kart"><div class="stat-ikon">@Gorunum.Ikon("grafik")</div><div><div class="stat-deger">@(ganolar.Count > 0 ? Gorunum.Gano(ganolar.Average()) : "—")</div><div class="stat-etiket">Ortalama GANO</div></div></div>
+    <a href="/Danisman/Ogrenciler?Mezun=Olabilir" class="stat-kart"><div class="stat-ikon">@Gorunum.Ikon("kep")</div><div><div class="stat-deger">@Model.Kartlar.Count(k => k.Api.MezunOlabilir)</div><div class="stat-etiket">Mezun Olabilir</div></div></a>
+    <a href="/Danisman/Ogrenciler?Takip=Evet" class="stat-kart"><div class="stat-ikon">@Gorunum.Ikon("bayrak")</div><div><div class="stat-deger">@Model.Kartlar.Count(k => k.Takip != null)</div><div class="stat-etiket">Öncelikli Takipte</div></div></a>
+    <div class="stat-kart"><div class="stat-ikon">@Gorunum.Ikon("not")</div><div><div class="stat-deger">@Model.ToplamNot</div><div class="stat-etiket">Toplam Not</div></div></div>
+</div>
+
+<section class="kart">
+    <div class="kart-baslik">
+        <h3>@Gorunum.Ikon("kisiler") Öğrencilerim</h3>
+        <a href="/Danisman/Ogrenciler" class="btn btn-cizgili btn-kucuk">Tümünü gör · Filtrele</a>
+    </div>
+    <div class="tablo-kutu">
+        <table class="tablo">
+            <thead>
+                <tr><th>Öğrenci</th><th>Sınıf</th><th>GANO</th><th>Öğrenim Durumu</th><th>Mezuniyet</th><th>Not</th><th class="sag">İşlem</th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Kartlar.Count == 0)
+                {
+                    <tr><td colspan="7" class="bos-satir">Danışmanlığınızda öğrenci bulunmuyor.</td></tr>
+                }
+                @foreach (var k in Model.Kartlar.OrderBy(k => k.AdSoyad, StringComparer.Create(Gorunum.Tr, true)).Take(8))
+                {
+                    var o = k.Api;
+                    <tr>
+                        <td><div class="kisi"><div class="kisi-avatar">@FotoServisi.BasHarfler(o.AdSoyad)</div><div><strong>@o.AdSoyad</strong> @if (k.Takip != null) { <span class="rozet kirmizi" title="@k.Takip.Neden">Takipte</span> }<small>@o.OgrenciNo</small></div></div></td>
+                        <td>@o.Sinif</td>
+                        <td><strong>@Gorunum.Gano(o.Gano)</strong></td>
+                        <td><span class="rozet @Gorunum.DurumRenk(o.OgrenciDurumu)">@o.OgrenciDurumu</span></td>
+                        <td>
+                            @if (o.MezunOlabilir) { <span class="rozet yesil">Mezun olabilir</span> }
+                            else { <span class="rozet">Olamaz</span> }
+                        </td>
+                        <td>@k.NotSayisi</td>
+                        <td>
+                            <div class="islemler">
+                                <a href="/OgrenciDosyasi/Detay/@o.OgrenciNo#notlar" class="btn btn-sari btn-kucuk">Not Düş</a>
+                                <a href="/OgrenciDosyasi/Detay/@o.OgrenciNo" class="btn btn-cizgili btn-kucuk">Profil</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="kart">
+    <div class="kart-baslik">
+        <h3>@Gorunum.Ikon("takvim") Yaklaşan Görüşmeler</h3>
+        <span>Planlanmış görüşme kayıtları</span>
+    </div>
+    <div class="kart-govde">
+        @if (Model.PlanliGorusmeler.Count == 0)
+        {
+            <p class="bos-satir">Planlanmış görüşme yok. Öğrenci profilinden görüşme planlayabilirsiniz.</p>
+        }
+        else
+        {
+            <div class="not-liste">
+                @foreach (var (n, ad) in Model.PlanliGorusmeler)
+                {
+                    var gecmis = n.GorusmeTarihi < DateTime.Now;
+                    <a class="not-kart" href="/OgrenciDosyasi/Detay/@n.OgrenciNo#notlar" style="text-decoration:none;color:inherit">
+                        <div class="not-ust">
+                            <span><strong>@ad</strong> <small style="color:var(--gri)">@n.OgrenciNo</small></span>
+                            <span class="rozet @(gecmis ? "kirmizi" : "sari")">@(gecmis ? "Tarihi geçti" : n.GorusmeTuru)</span>
+                        </div>
+                        <p class="not-icerik">@n.Icerik</p>
+                        <div class="not-alt"><span>@Gorunum.TarihSaat(n.GorusmeTarihi ?? n.OlusturmaTarihi)</span></div>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</section>

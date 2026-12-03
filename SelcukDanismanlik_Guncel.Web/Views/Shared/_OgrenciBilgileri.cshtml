@@ -1,0 +1,115 @@
+@model OgrenciKart
+@*
+    Öğrenci Bilgileri: üniversite otomasyonundan gelen bilgiler (salt okunur)
+    + öğrencinin kendi girdiği bilgiler (Bilgilerim + Burs Bilgilerim).
+    Boş / gelmeyen bilgiler (ör. uyruk) hiç gösterilmez.
+*@
+@{
+    var o = Model.Api;
+    var f = Model.Form;
+    string? EH(bool b) => b ? "Evet" : null;
+    string? Sayi(int? s) => s?.ToString();
+}
+@functions {
+    private static bool Dolu(string? s) => !string.IsNullOrWhiteSpace(s);
+}
+
+@{
+    void Satir(string etiket, string? deger)
+    {
+        if (Dolu(deger))
+        {
+            <div class="bilgi-satir"><dt>@etiket</dt><dd>@deger</dd></div>
+        }
+    }
+}
+
+<div class="izgara-2">
+    <div>
+        <h5 class="alt-baslik">Üniversite Bilgileri</h5>
+        <dl class="bilgi-liste">
+            @{
+                Satir("Öğrenci No", o.OgrenciNo);
+                Satir("Ad Soyad", o.AdSoyad);
+                Satir("Fakülte", o.Fakulte);
+                Satir("Bölüm", o.Bolum);
+                Satir("Sınıf", o.Sinif + ". sınıf");
+                Satir("GANO", Gorunum.Gano(o.Gano));
+                Satir("Öğrenim Durumu", o.OgrenciDurumu);
+                Satir("Mezun Olabilir", o.MezunOlabilir ? "Evet" : "Hayır");
+                Satir("Uyruk", o.Uyruk);
+                Satir("E-posta", o.Eposta);
+                Satir("Danışman", o.Danisman?.TamAd);
+            }
+        </dl>
+
+        @if (f != null)
+        {
+            <h5 class="alt-baslik">İletişim · Sağlık · Acil Durum</h5>
+            <dl class="bilgi-liste">
+                @{
+                    Satir("Telefon", VeriStandartlari.TelefonGoster(f.Telefon));
+                    Satir("İkamet (şehir)", Dolu(f.IkametIl) ? $"{f.IkametIl} ({VeriStandartlari.IlKodu(f.IkametIl)})" : null);
+                    Satir("Adres", f.IkametAdres);
+                    Satir("Engel Durumu", f.EngelDurumu);
+                    Satir("Engel Oranı", f.EngelOrani.HasValue ? "%" + f.EngelOrani : null);
+                    Satir("Engel Açıklaması", f.EngelAciklama);
+                    Satir("Kan Grubu", f.KanGrubu);
+                    Satir("Kronik Rahatsızlık", f.KronikHastalik);
+                    Satir("Acil Durum Kişisi", Dolu(f.AcilKisiAdSoyad) ? $"{f.AcilKisiAdSoyad}{(Dolu(f.AcilKisiYakinlik) ? " (" + f.AcilKisiYakinlik + ")" : "")}" : null);
+                    Satir("Acil Durum Telefonu", VeriStandartlari.TelefonGoster(f.AcilKisiTelefon));
+                    Satir("Sağlık Verisi Rızası", f.SaglikRizasi ? $"Verildi ({f.SaglikRizaTarihi:dd.MM.yyyy})" : "Verilmedi");
+                }
+            </dl>
+        }
+    </div>
+
+    <div>
+        @if (f != null)
+        {
+            <h5 class="alt-baslik">Aile ve Ekonomik Durum</h5>
+            <dl class="bilgi-liste">
+                @{
+                    Satir("Anne-Baba Durumu", f.AnneBabaDurumu);
+                    Satir("Şehit / Gazi Yakınlığı", f.SehitGaziYakinligi);
+                    Satir("Ailenin Yaşadığı İl", f.AileIkametIl);
+                    Satir("Ailedeki Birey Sayısı", Sayi(f.AileBireySayisi));
+                    Satir("Aylık Aile Geliri", f.AylikAileGeliri.HasValue ? Gorunum.Para(f.AylikAileGeliri.Value) : null);
+                    Satir("Kişi Başı Gelir", Model.KisiBasiGelir.HasValue ? $"{Gorunum.Para(Model.KisiBasiGelir.Value)} ({Model.AsgariUcretTuru.ToLower(Gorunum.Tr)} asgari ücretin %{Model.GelirOrani?.ToString("0", Gorunum.Tr)})" : null);
+                    Satir("Ailenin Oturduğu Ev", f.AileKonutu);
+                    Satir("Ailede Engelli Birey", EH(f.AiledeEngelliBirey));
+                    Satir("Kardeş Sayısı", Sayi(f.KardesSayisi));
+                    Satir("Üniversitede Okuyan Kardeş", f.UniversitedeOkuyanKardes > 0 ? Sayi(f.UniversitedeOkuyanKardes) : null);
+                    Satir("Ortaöğretimde Okuyan Kardeş", f.OrtaogretimdeOkuyanKardes > 0 ? Sayi(f.OrtaogretimdeOkuyanKardes) : null);
+                    Satir("Anne Mesleği", f.AnneMeslek);
+                    Satir("Baba Mesleği", f.BabaMeslek);
+                    Satir("Barınma", f.Barinma);
+                    Satir("Çalışma Durumu", f.CalismaDurumu);
+                    Satir("Milli Sporcu", EH(f.MilliSporcu));
+                    Satir("Son 1 Yılda Afet Yaşadı", EH(f.Afetzede));
+                    Satir("Birden Fazla Gayrimenkul / Araç", EH(f.BirdenFazlaGayrimenkulVeyaArac));
+                }
+            </dl>
+        }
+        else
+        {
+            <div class="bant bant-bilgi">Öğrenci henüz kendi bilgilerini (Bilgilerim / Burs Bilgilerim) doldurmamış.</div>
+        }
+
+        <h5 class="alt-baslik">Aldığı Burslar</h5>
+        @if (Model.Burslar.Count == 0)
+        {
+            <p class="bos">Burs kaydı yok.</p>
+        }
+        else
+        {
+            <dl class="bilgi-liste">
+                @foreach (var b in Model.Burslar)
+                {
+                    Satir(b.BursTuru + (Dolu(b.KurumAdi) && b.BursTuru == Secenekler.DigerBurs ? " · " + b.KurumAdi : ""), Gorunum.Para(b.AylikTutar) + " / ay");
+                }
+                @{ Satir("Toplam", Gorunum.Para(Model.AylikBursToplami) + " / ay"); }
+            </dl>
+        }
+    </div>
+</div>

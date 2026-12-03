@@ -1,0 +1,127 @@
+@inject FotoServisi Foto
+@{
+    var gorunenAd = User.AdSoyad();
+    var rol = User.Rol();
+    var kimlik = User.Kimlik();
+    var foto = rol == Roller.Ogrenci ? Foto.OgrenciFoto(kimlik) : Foto.PersonelFoto(kimlik, User.Eposta());
+
+    // Sol menü: her rol yalnızca kendi sayfalarını görür
+    var menu = new List<(string Ad, string Ikon, string Url)>();
+    if (rol == Roller.Ogrenci)
+    {
+        menu.Add(("Ana Sayfa", "ev", "/Ogrenci"));
+        menu.Add(("Bilgilerim", "form", "/Ogrenci/Bilgilerim"));
+        menu.Add(("Fotoğrafım", "kisi", "/Ogrenci/Fotograf"));
+        menu.Add(("Burs Bilgilerim", "burs", "/Ogrenci/BursBilgilerim"));
+        menu.Add(("Danışman Bilgileri", "danisman", "/Ogrenci/Danismanim"));
+    }
+    else if (rol == Roller.Danisman)
+    {
+        menu.Add(("Ana Sayfa", "ev", "/Danisman"));
+        menu.Add(("Öğrencilerim", "kisiler", "/Danisman/Ogrenciler"));
+        menu.Add(("İzinlerim", "takvim", "/Izinler"));
+        menu.Add(("Ofis ve Görüşme Saatleri", "bina", "/Danisman/Ofisim"));
+    }
+    else
+    {
+        menu.Add(("Ana Sayfa", "ev", "/Yonetici"));
+        menu.Add(("Öğrenciler", "kisiler", "/Yonetici/Ogrenciler"));
+        menu.Add(("Danışmanlar", "danisman", "/Yonetici/Danismanlar"));
+        menu.Add(("Danışman İzinleri", "takvim", "/Izinler"));
+        menu.Add(("Erişim Kayıtları", "kilit", "/Yonetici/ErisimKayitlari"));
+        menu.Add(("Ayarlar", "ayar", "/Yonetici/Ayarlar"));
+    }
+
+    var aktifYol = ViewData["AktifMenu"] as string ?? (Context.Request.Path.Value ?? "").TrimEnd('/');
+    if (aktifYol.EndsWith("/Index", StringComparison.OrdinalIgnoreCase)) aktifYol = aktifYol[..^6];
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] | Selçuk Üniversitesi Öğrenci - Danışmanlık Otomasyonu</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="ust-bar">
+        <a href="/">
+            <img src="~/images/selcuklogo1.png" alt="Selçuk Üniversitesi" class="ust-logo"
+                 onerror="this.outerHTML='<span class=&quot;ust-logo-yedek&quot;>Selçuk Üniversitesi</span>'" />
+        </a>
+
+        <div class="kullanici">
+            <div class="avatar">
+                @if (foto != null)
+                {
+                    <img src="@foto" alt="" />
+                }
+                else
+                {
+                    @FotoServisi.BasHarfler(gorunenAd)
+                }
+            </div>
+            <div class="kullanici-bilgi">
+                <span class="kullanici-ad">@gorunenAd</span>
+                <span class="kullanici-rol">@User.RolYazisi()</span>
+            </div>
+            @if (User.BolumBaskaniMi())
+            {
+                // Bölüm başkanı tek tuşla kendi danışman görünümüne geçer (ve geri döner)
+                <form method="post" action="/Giris/RolDegistir">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn-rol" title="Görünüm değiştir">
+                        @(rol == Roller.BolumBaskani ? "⇄ Danışman görünümü" : "⇄ Bölüm başkanı görünümü")
+                    </button>
+                </form>
+            }
+            <form method="post" action="/Giris/Cikis">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn-cikis">Çıkış</button>
+            </form>
+        </div>
+    </header>
+
+    <div class="govde">
+        <aside class="yan-menu">
+            <div class="menu-ic">
+            <span class="menu-baslik">MENÜ</span>
+            <nav>
+                @foreach (var m in menu)
+                {
+                    var aktif = string.Equals(m.Url, aktifYol, StringComparison.OrdinalIgnoreCase);
+                    <a href="@m.Url" class="menu-oge @(aktif ? "aktif" : "")">
+                        @Gorunum.Ikon(m.Ikon)
+                        <span>@m.Ad</span>
+                    </a>
+                }
+            </nav>
+            </div>
+        </aside>
+
+        <main class="icerik">
+            @if (TempData["Basari"] is string basari)
+            {
+                <div class="bant bant-basari">✓ @basari</div>
+            }
+            @if (TempData["Hata"] is string hata)
+            {
+                <div class="bant bant-hata">⚠ @hata</div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+
+    <script>
+        // data-onay="..." olan formlar göndermeden önce onay ister
+        document.querySelectorAll('form[data-onay]').forEach(function (f) {
+            f.addEventListener('submit', function (e) {
+                if (!confirm(f.dataset.onay)) e.preventDefault();
+            });
+        });
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

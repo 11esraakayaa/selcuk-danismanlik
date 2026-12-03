@@ -1,0 +1,83 @@
+@model DanismanlarSayfa
+@{
+    ViewData["Title"] = "Danışmanlar";
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h1>Danışmanlar</h1>
+        <p>Bölümünüzdeki akademik personel (sicil no, unvan, ad, soyad), danışmanlık yaptıkları öğrenci sayısı ve izin durumu.</p>
+    </div>
+</div>
+
+<form method="get" action="/Yonetici/Danismanlar" class="filtre-kart">
+    <div class="filtre-satir">
+        <div class="alan genis">
+            <label for="arama">Ara</label>
+            <input type="text" id="arama" name="arama" value="@Model.Arama" placeholder="Ad, soyad veya sicil no" />
+        </div>
+        <div class="alan">
+            <label for="durum">Durum</label>
+            <select id="durum" name="durum">
+                <option value="">Tümü</option>
+                <option value="Danisman" selected="@(Model.Durum == "Danisman")">Danışmanlığı olanlar</option>
+                <option value="Izinli" selected="@(Model.Durum == "Izinli")">Bugün izinli olanlar</option>
+            </select>
+        </div>
+        <div style="display:flex;gap:8px">
+            <button type="submit" class="btn btn-sari">Filtrele</button>
+            <a href="/Yonetici/Danismanlar" class="btn btn-gri">Temizle</a>
+        </div>
+    </div>
+</form>
+
+<section class="kart">
+    <div class="kart-baslik"><h3>@Gorunum.Ikon("danisman") Akademik Personel</h3><span>@Model.Satirlar.Count kişi</span></div>
+    <div class="tablo-kutu">
+        <table class="tablo">
+            <thead>
+                <tr><th>Personel</th><th>Sicil No</th><th>Durum</th><th>Ofis / Görüşme Saatleri</th><th>Öğrenci</th><th>Ort. GANO</th><th>Mezun Olabilir</th><th class="sag"></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Satirlar.Count == 0)
+                {
+                    <tr><td colspan="8" class="bos-satir">Kayıt bulunamadı.</td></tr>
+                }
+                @foreach (var s in Model.Satirlar)
+                {
+                    var p = s.Personel;
+                    <tr>
+                        <td>
+                            <div class="kisi">
+                                <div class="kisi-avatar">@FotoServisi.BasHarfler(p.Ad + " " + p.Soyad)</div>
+                                <div><strong>@p.TamAd</strong>@if (p.IdariGorev != null) { <small>@p.IdariGorev</small> }</div>
+                            </div>
+                        </td>
+                        <td>@p.SicilNo</td>
+                        <td>
+                            @if (s.AktifIzin is { } iz) { <span class="rozet mavi" title="@iz.Tur">İzinli · @iz.Bitis.ToString("dd.MM")'e kadar</span> }
+                            else { <span class="rozet yesil">Görevde</span> }
+                        </td>
+                        <td style="font-size:12.5px">
+                            @if (s.Ofis != null && s.Ofis.Konum.Length > 0) { <div><strong>@s.Ofis.Konum</strong>@(s.Ofis.DahiliTelefon != null ? " · dahili " + s.Ofis.DahiliTelefon : "")</div> }
+                            @if (s.OfisSaatleri.Count > 0)
+                            {
+                                <div style="color:var(--gri)">@string.Join(", ", s.OfisSaatleri.Select(x => $"{OfisKurallari.GunAdi(x.Gun)[..3]} {OfisKurallari.Saat(x.Baslangic)}-{OfisKurallari.Saat(x.Bitis)}"))</div>
+                            }
+                            else { <span style="color:var(--gri)">Saat girilmemiş</span> }
+                        </td>
+                        <td><strong>@s.OgrenciSayisi</strong></td>
+                        <td>@Gorunum.Gano(s.OrtalamaGano)</td>
+                        <td>@s.MezunOlabilir</td>
+                        <td class="sag">
+                            @if (s.OgrenciSayisi > 0)
+                            {
+                                <a href="/Yonetici/Ogrenciler?Danisman=@p.SicilNo" class="btn btn-cizgili btn-kucuk">Öğrencileri</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

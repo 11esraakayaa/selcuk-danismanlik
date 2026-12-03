@@ -1,0 +1,120 @@
+@model OgrenciAnaSayfa
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    var o = Model.Kart.Api;
+    var f = Model.Kart.Form;
+    var d = Model.Danisman;
+    bool bilgilerDolu = f != null && !string.IsNullOrWhiteSpace(f.Telefon) && !string.IsNullOrWhiteSpace(f.AcilKisiTelefon);
+    bool bursDolu = f?.BeyanOnay == true;
+}
+
+@if (Model.DanismanIzni is { } izin)
+{
+    <div class="bant bant-bilgi">
+        Danışmanınız @izin.Bitis.ToString("dd.MM.yyyy") tarihine kadar izinde (@izin.Tur).
+        @if (Model.VekilDanisman is { } vekil)
+        {
+            <text>Bu süre içinde vekil danışmanınız: <strong>@vekil.TamAd</strong></text>
+        }
+    </div>
+}
+
+<section class="hero">
+    <div class="hero-foto">
+        @if (Model.Foto != null)
+        {
+            <img src="@Model.Foto" alt="" />
+        }
+        else
+        {
+            @FotoServisi.BasHarfler(o.AdSoyad)
+        }
+    </div>
+    <div>
+        <h2>Hoş geldin, @o.Ad!</h2>
+        <p>@o.Fakulte · @o.Bolum</p>
+        <div class="chipler">
+            <span class="chip">No: @o.OgrenciNo</span>
+            <span class="chip">@o.Sinif. Sınıf</span>
+            <span class="chip">@o.OgrenciDurumu</span>
+        </div>
+    </div>
+</section>
+
+<div class="stat-grid">
+    <div class="stat-kart">
+        <div class="stat-ikon">@Gorunum.Ikon("kisi")</div>
+        <div><div class="stat-deger">@o.OgrenciNo</div><div class="stat-etiket">Öğrenci Numarası</div></div>
+    </div>
+    <div class="stat-kart">
+        <div class="stat-ikon">@Gorunum.Ikon("grafik")</div>
+        <div><div class="stat-deger">@Gorunum.Gano(o.Gano)</div><div class="stat-etiket">GANO</div></div>
+    </div>
+    <div class="stat-kart">
+        <div class="stat-ikon">@Gorunum.Ikon("kitap")</div>
+        <div><div class="stat-deger" style="font-size:16px">@o.OgrenciDurumu</div><div class="stat-etiket">Öğrenim Durumu</div></div>
+    </div>
+    <div class="stat-kart">
+        <div class="stat-ikon">@Gorunum.Ikon("kep")</div>
+        <div><div class="stat-deger" style="font-size:16px">@o.MezuniyetYazi</div><div class="stat-etiket">Mezuniyet Durumu</div></div>
+    </div>
+</div>
+
+<div class="izgara-2">
+    <section class="kart">
+        <div class="kart-baslik"><h3>@Gorunum.Ikon("danisman") Danışmanım</h3></div>
+        <div class="kart-govde">
+            @if (d == null)
+            {
+                <p class="bos">Henüz bir danışman atanmamış. Danışman ataması bölüm başkanlığı tarafından üniversite sisteminde yapılır.</p>
+            }
+            else
+            {
+                <div class="kisi" style="margin-bottom:12px">
+                    <div class="kisi-avatar">@FotoServisi.BasHarfler(d.Ad + " " + d.Soyad)</div>
+                    <div><strong>@d.TamAd</strong><small>@d.BirimAdi</small></div>
+                </div>
+                <dl class="bilgi-liste">
+                    <div class="bilgi-satir"><dt>Sicil No</dt><dd>@d.SicilNo</dd></div>
+                    <div class="bilgi-satir"><dt>Bölüm</dt><dd>@d.BirimAdi</dd></div>
+                </dl>
+                <a href="/Ogrenci/Danismanim" class="btn btn-cizgili btn-kucuk" style="margin-top:12px">Danışman Bilgileri</a>
+            }
+        </div>
+    </section>
+
+    <section class="kart">
+        <div class="kart-baslik"><h3>@Gorunum.Ikon("form") Bilgilerimin Durumu</h3></div>
+        <div class="kart-govde">
+            <ul class="mini-liste">
+                <li>
+                    <span>Bilgilerim <small style="color:var(--gri)">(iletişim, sağlık, acil durum)</small></span>
+                    @if (bilgilerDolu)
+                    {
+                        <span class="rozet yesil">Dolduruldu</span>
+                    }
+                    else
+                    {
+                        <a href="/Ogrenci/Bilgilerim" class="btn btn-sari btn-kucuk">Doldur</a>
+                    }
+                </li>
+                <li>
+                    <span>Burs Bilgilerim <small style="color:var(--gri)">(aile, gelir, burslar)</small></span>
+                    @if (bursDolu)
+                    {
+                        <span class="rozet yesil">Dolduruldu</span>
+                    }
+                    else
+                    {
+                        <a href="/Ogrenci/BursBilgilerim" class="btn btn-sari btn-kucuk">Doldur</a>
+                    }
+                </li>
+                <li>
+                    <span>Aylık burs toplamı</span>
+                    <strong>@(Model.Kart.BursAliyor ? Gorunum.Para(Model.Kart.AylikBursToplami) : "Burs kaydı yok")</strong>
+                </li>
+            </ul>
+            <a href="/OgrenciDosyasi/Cikti/@o.OgrenciNo" target="_blank" class="btn btn-gri btn-kucuk" style="margin-top:12px">@Gorunum.Ikon("yazici") Bilgi Formu Çıktısı</a>
+        </div>
+    </section>
+</div>

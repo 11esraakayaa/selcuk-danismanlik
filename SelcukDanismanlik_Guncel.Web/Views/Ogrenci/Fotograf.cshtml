@@ -1,0 +1,150 @@
+@{
+    ViewData["Title"] = "Fotoğrafım";
+    string? foto = ViewBag.Foto;
+    bool yuklenmis = ViewBag.Yuklenmis;
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h1>Fotoğrafım</h1>
+        <p>Vesikalık fotoğrafınızı dosyadan yükleyin veya kamerayla çekin. Fotoğraf yalnızca sizin, danışmanınızın ve bölüm başkanlığının görebileceği şekilde saklanır.</p>
+    </div>
+</div>
+
+<div class="izgara-2">
+    <section class="kart">
+        <div class="kart-baslik"><h3>@Gorunum.Ikon("kisi") Mevcut Fotoğraf</h3></div>
+        <div class="kart-govde" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+            <div class="profil-foto">
+                @if (foto != null)
+                {
+                    <img src="@foto" alt="Fotoğrafım" />
+                }
+                else
+                {
+                    @FotoServisi.BasHarfler(User.AdSoyad())
+                }
+            </div>
+            <div>
+                @if (yuklenmis)
+                {
+                    <p style="margin:0 0 10px">Yüklediğiniz fotoğraf kullanılıyor.</p>
+                    <form method="post" action="/Ogrenci/FotografSil">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-kirmizi btn-kucuk">@Gorunum.Ikon("cop") Fotoğrafımı sil</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="bos" style="margin:0">Henüz fotoğraf yüklemediniz@(foto != null ? " (üniversite sistemindeki fotoğraf gösteriliyor)" : "").</p>
+                }
+            </div>
+        </div>
+    </section>
+
+    <section class="kart">
+        <div class="kart-baslik"><h3>@Gorunum.Ikon("arti") Yeni Fotoğraf</h3><span>JPG / PNG · en fazla 2 MB</span></div>
+        <div class="kart-govde">
+            <form method="post" action="/Ogrenci/Fotograf" enctype="multipart/form-data" id="fotoForm">
+                @Html.AntiForgeryToken()
+
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+                    <label class="btn btn-cizgili" for="fotoDosya" style="cursor:pointer">Dosyadan seç</label>
+                    <input type="file" id="fotoDosya" name="foto" accept="image/jpeg,image/png" style="display:none" />
+                    <button type="button" class="btn btn-cizgili" id="kameraAc">Kamerayı aç</button>
+                    <button type="button" class="btn btn-sari" id="cek" style="display:none">Fotoğraf çek</button>
+                    <button type="button" class="btn btn-gri" id="kameraKapat" style="display:none">Kamerayı kapat</button>
+                </div>
+
+                <video id="kamera" autoplay playsinline muted style="display:none;width:100%;max-width:360px;border-radius:12px;background:#000"></video>
+                <canvas id="tuval" style="display:none"></canvas>
+                <img id="onizleme" alt="Önizleme" style="display:none;width:180px;height:180px;object-fit:cover;border-radius:50%;border:4px solid var(--sari)" />
+                <p id="fotoMesaj" style="font-size:13px;color:var(--gri);margin:8px 0"></p>
+
+                <label class="onay-kutu" style="margin:10px 0">
+                    <input type="checkbox" name="kvkkOnay" value="true" required />
+                    <span>Fotoğrafımın danışmanım ve bölüm başkanlığı tarafından görülebileceğini biliyorum (KVKK aydınlatma).</span>
+                </label>
+
+                <button type="submit" class="btn btn-sari" id="yukle" disabled>Kaydet</button>
+            </form>
+        </div>
+    </section>
+</div>
+
+<script>
+// Fotoğraf tarayıcıda 600 px'e küçültülüp JPEG'e çevrilir: hem dosya küçülür hem
+// konum (GPS) gibi EXIF bilgileri silinir. Sunucu ayrıca tür ve boyutu kontrol eder.
+(function () {
+    const dosya = document.getElementById('fotoDosya');
+    const video = document.getElementById('kamera');
+    const tuval = document.getElementById('tuval');
+    const onizleme = document.getElementById('onizleme');
+    const mesaj = document.getElementById('fotoMesaj');
+    const yukle = document.getElementById('yukle');
+    const btnAc = document.getElementById('kameraAc');
+    const btnCek = document.getElementById('cek');
+    const btnKapat = document.getElementById('kameraKapat');
+    const ENBUYUK = 600;
+    let akis = null;
+
+    function kapat() {
+        if (akis) { akis.getTracks().forEach(t => t.stop()); akis = null; }
+        video.style.display = 'none'; btnCek.style.display = 'none'; btnKapat.style.display = 'none';
+        btnAc.style.display = '';
+    }
+
+    // Kaynağı (resim veya video) kare kırpıp küçültür ve forma dosya olarak koyar
+    function forma(kaynak, gen, yuk) {
+        const kenar = Math.min(gen, yuk);
+        const boyut = Math.min(kenar, ENBUYUK);
+        tuval.width = boyut; tuval.height = boyut;
+        tuval.getContext('2d').drawImage(kaynak, (gen - kenar) / 2, (yuk - kenar) / 2, kenar, kenar, 0, 0, boyut, boyut);
+        tuval.toBlob(function (blob) {
+            if (!blob) { mesaj.textContent = 'Fotoğraf işlenemedi.'; return; }
+            const dt = new DataTransfer();
+            dt.items.add(new File([blob], 'foto.jpg', { type: 'image/jpeg' }));
+            dosya.files = dt.files;
+            onizleme.src = tuval.toDataURL('image/jpeg', 0.85);
+            onizleme.style.display = 'block';
+            mesaj.textContent = 'Hazır (' + Math.round(blob.size / 1024) + ' KB). Kaydet ile yükleyin.';
+            yukle.disabled = false;
+        }, 'image/jpeg', 0.85);
+    }
+
+    dosya.addEventListener('change', function () {
+        const f = dosya.files[0];
+        if (!f) return;
+        if (!['image/jpeg', 'image/png'].includes(f.type)) { mesaj.textContent = 'Yalnızca JPG veya PNG seçiniz.'; dosya.value = ''; yukle.disabled = true; return; }
+        const img = new Image();
+        img.onload = function () { forma(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(img.src); };
+        img.onerror = function () { mesaj.textContent = 'Dosya okunamadı.'; };
+        img.src = URL.createObjectURL(f);
+        kapat();
+    });
+
+    btnAc.addEventListener('click', async function () {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            mesaj.textContent = 'Tarayıcınız kamerayı desteklemiyor (kamera yalnızca https veya localhost üzerinde çalışır).';
+            return;
+        }
+        try {
+            akis = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 } }, audio: false });
+            video.srcObject = akis;
+            video.style.display = 'block'; btnCek.style.display = ''; btnKapat.style.display = '';
+            btnAc.style.display = 'none';
+            mesaj.textContent = 'Yüzünüzü ortalayıp "Fotoğraf çek"e basın.';
+        } catch (e) {
+            mesaj.textContent = 'Kameraya erişilemedi: izin verilmedi veya kamera bulunamadı.';
+        }
+    });
+
+    btnCek.addEventListener('click', function () {
+        if (!video.videoWidth) return;
+        forma(video, video.videoWidth, video.videoHeight);
+        kapat();
+    });
+    btnKapat.addEventListener('click', kapat);
+    window.addEventListener('beforeunload', kapat);
+})();
+</script>

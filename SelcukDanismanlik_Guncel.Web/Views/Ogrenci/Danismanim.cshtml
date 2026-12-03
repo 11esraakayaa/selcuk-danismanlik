@@ -1,0 +1,84 @@
+@model PersonelDetay?
+@{
+    ViewData["Title"] = "Danışman Bilgileri";
+    string? foto = ViewBag.Foto;
+    var izin = ViewBag.Izin as DanismanIzni;
+    var vekil = ViewBag.Vekil as PersonelDetay;
+    var ofis = ViewBag.Ofis as OfisSayfa;
+    var vekilOfis = ViewBag.VekilOfis as OfisSayfa;
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h1>Danışman Bilgileri</h1>
+        <p>Danışman bilgisi üniversite sisteminden gelir; değişiklik bölüm başkanlığı tarafından yapılır.</p>
+    </div>
+</div>
+
+@if (izin != null)
+{
+    <div class="bant bant-bilgi">
+        Danışmanınız @izin.Baslangic.ToString("dd.MM.yyyy") – @izin.Bitis.ToString("dd.MM.yyyy") arasında izinde (@izin.Tur).
+        @if (vekil != null) { <text>Vekil danışman: <strong>@vekil.TamAd</strong></text> }
+    </div>
+}
+
+@if (Model == null)
+{
+    <section class="kart"><div class="kart-govde"><p class="bos">Henüz bir danışman atanmamış.</p></div></section>
+}
+else
+{
+    <section class="kart">
+        <div class="kart-govde">
+            <div class="profil-kart">
+                <div class="profil-foto">
+                    @if (foto != null)
+                    {
+                        <img src="@foto" alt="" />
+                    }
+                    else
+                    {
+                        @FotoServisi.BasHarfler(Model.Ad + " " + Model.Soyad)
+                    }
+                </div>
+                <div style="flex:1">
+                    <h2 style="margin:0 0 4px;font-size:21px">@Model.TamAd</h2>
+                    <div style="color:var(--gri);margin-bottom:10px">@Model.BirimAdi · @Model.Fakulte</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="kart">
+        <div class="kart-baslik"><h3>@Gorunum.Ikon("danisman") Danışman Bilgileri</h3></div>
+        <div class="kart-govde">
+            <dl class="bilgi-liste">
+                <div class="bilgi-satir"><dt>Unvan</dt><dd>@Model.Unvan</dd></div>
+                <div class="bilgi-satir"><dt>Ad Soyad</dt><dd>@Model.AdSoyad</dd></div>
+                <div class="bilgi-satir"><dt>Sicil No</dt><dd>@Model.SicilNo</dd></div>
+                <div class="bilgi-satir"><dt>Bölüm</dt><dd>@Model.BirimAdi</dd></div>
+                <div class="bilgi-satir"><dt>Fakülte</dt><dd>@Model.Fakulte</dd></div>
+                @if (Model.IdariGorev != null)
+                {
+                    <div class="bilgi-satir"><dt>İdari Görev</dt><dd>@Model.IdariGorev</dd></div>
+                }
+            </dl>
+        </div>
+    </section>
+
+    @if (ofis != null)
+    {
+        <section class="kart">
+            <div class="kart-baslik"><h3>@Gorunum.Ikon("bina") Ofis ve Görüşme Saatleri</h3><span>Danışmanınızın girdiği bilgiler</span></div>
+            <div class="kart-govde"><partial name="_OfisBilgisi" model="ofis" /></div>
+        </section>
+    }
+    @if (vekil != null && vekilOfis != null)
+    {
+        <section class="kart">
+            <div class="kart-baslik"><h3>@Gorunum.Ikon("bina") Vekil Danışman: @vekil.TamAd</h3><span>İzin süresince bu saatlerde görüşebilirsiniz</span></div>
+            <div class="kart-govde"><partial name="_OfisBilgisi" model="vekilOfis" /></div>
+        </section>
+    }
+}

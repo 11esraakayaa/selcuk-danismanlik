@@ -1,0 +1,144 @@
+/* =====================================================================
+   GİRİŞ EKRANLARI
+   Solda kampüs fotoğrafı (lacivert örtü), sağda logo + 3 giriş kartı.
+   Görseller: wwwroot/images/selcukuzaktan.jpg ve selcuklogo1.png
+   ===================================================================== */
+:root {
+    --sari: #F2B705;
+    --sari-koyu: #D99E00;
+    --sari-acik: #FFF7DB;
+    --lacivert: #12233F;
+    --yazi: #1F2937;
+    --gri: #6B7280;
+    --cizgi: #E5E7EB;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    color: var(--yazi);
+    display: flex;
+    background: #fff;
+}
+
+/* ---------- Sol: kampüs görseli ---------- */
+.giris-sol {
+    flex: 1.25;
+    position: relative;
+    background: url('/images/selcukuzaktan.jpg') center / cover no-repeat, linear-gradient(135deg, #1E3A6B, #0B1A33);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 48px 56px;
+    color: #fff;
+}
+.giris-sol::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(160deg, rgba(14,35,74,.78) 0%, rgba(10,25,52,.9) 100%);
+}
+.giris-sol > * { position: relative; }
+.sol-ust { font-size: 15px; font-weight: 700; letter-spacing: .3px; opacity: .95; }
+.sol-ust span { display: block; font-size: 13px; font-weight: 600; opacity: .75; margin-top: 2px; }
+.sol-orta h1 { margin: 0 0 16px; font-size: 44px; line-height: 1.15; font-weight: 800; max-width: 560px; }
+.sol-orta h1 em { font-style: normal; color: var(--sari); }
+.sol-orta p { margin: 0; max-width: 520px; font-size: 16px; line-height: 1.65; opacity: .85; }
+.sol-alt { font-size: 13px; opacity: .7; display: flex; align-items: center; gap: 8px; }
+.sol-alt svg { width: 16px; height: 16px; }
+
+/* ---------- Sağ: logo + seçim / form ---------- */
+.giris-sag {
+    flex: 1;
+    max-width: 600px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    padding: 36px 56px 40px;
+}
+.logo-satir { display: flex; justify-content: flex-end; }
+.giris-logo { height: 84px; }
+.giris-icerik { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 440px; width: 100%; margin: 0 auto; }
+.giris-baslik { margin-bottom: 26px; }
+.giris-baslik h2 { margin: 0; font-size: 30px; font-weight: 800; color: var(--lacivert); }
+.giris-baslik p { margin: 6px 0 0; color: var(--gri); font-size: 15px; }
+
+/* ---------- Seçim kartları ---------- */
+.secim-kartlari { display: flex; flex-direction: column; gap: 14px; }
+.secim-kart {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 20px;
+    border: 1.5px solid var(--cizgi);
+    border-radius: 14px;
+    text-decoration: none;
+    color: var(--yazi);
+    background: #fff;
+    transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.secim-kart:hover { border-color: var(--sari); background: var(--sari-acik); box-shadow: 0 8px 20px rgba(18,35,63,.08); }
+.secim-ikon {
+    width: 52px; height: 52px; border-radius: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--sari-acik); color: var(--sari-koyu);
+}
+.secim-kart:hover .secim-ikon { background: var(--sari); color: #fff; }
+.secim-ikon svg { width: 26px; height: 26px; }
+.secim-kart h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.secim-kart p { margin: 2px 0 0; color: var(--gri); font-size: 13.5px; }
+.secim-ok { margin-left: auto; color: #9CA3AF; }
+.secim-ok svg { width: 20px; height: 20px; display: block; }
+.secim-kart:hover .secim-ok { color: var(--sari-koyu); }
+
+/* ---------- Form ---------- */
+.form-alan { margin-bottom: 16px; }
+.form-alan label { display: block; font-size: 13px; font-weight: 700; color: var(--yazi); margin-bottom: 7px; }
+.form-alan input {
+    width: 100%; padding: 13px 15px; border: 1.5px solid var(--cizgi); border-radius: 10px;
+    font: inherit; font-size: 15px;
+}
+.form-alan input:focus { outline: none; border-color: var(--sari); box-shadow: 0 0 0 4px rgba(242,183,5,.18); }
+.btn-giris {
+    width: 100%; padding: 14px; border: none; border-radius: 10px; background: var(--sari);
+    color: #fff; font: inherit; font-size: 15.5px; font-weight: 800; cursor: pointer;
+}
+.btn-giris:hover { background: var(--sari-koyu); }
+.form-linkler { display: flex; justify-content: space-between; margin-top: 18px; font-size: 14px; }
+.form-linkler a { color: var(--gri); font-weight: 600; text-decoration: none; }
+.form-linkler a:hover { color: var(--sari-koyu); }
+.tur-rozet { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 8px 14px 8px 8px; border-radius: 999px; background: var(--sari-acik); color: var(--sari-koyu); font-weight: 700; font-size: 14px; }
+.tur-rozet span { width: 32px; height: 32px; border-radius: 50%; background: var(--sari); color: #fff; display: flex; align-items: center; justify-content: center; }
+.tur-rozet svg { width: 18px; height: 18px; }
+.demo-bilgi { margin-top: 24px; padding: 13px 15px; border-radius: 10px; background: #F9FAFB; border: 1px dashed var(--cizgi); font-size: 12.5px; color: var(--gri); line-height: 1.65; }
+.demo-bilgi strong { color: var(--yazi); }
+
+/* ---------- Modal (Başarılı / Hatalı) ---------- */
+.modal-arka {
+    position: fixed; inset: 0; background: rgba(18,35,63,.5);
+    display: flex; align-items: center; justify-content: center; z-index: 100;
+}
+.modal {
+    width: 370px; max-width: 90vw; background: #fff; border-radius: 18px; padding: 30px 28px 24px;
+    text-align: center; box-shadow: 0 30px 60px rgba(0,0,0,.25); animation: modalGel .2s ease-out;
+}
+.modal-ikon { width: 70px; height: 70px; margin: 0 auto 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.modal-ikon svg { width: 36px; height: 36px; }
+.modal-ikon.basari { background: #DCFCE7; color: #15803D; }
+.modal-ikon.hata { background: #FEE2E2; color: #DC2626; }
+.modal h3 { margin: 0 0 6px; font-size: 20px; }
+.modal p { margin: 0 0 20px; color: var(--gri); }
+.modal button, .modal a.btn-tamam {
+    display: block; width: 100%; padding: 12px; border: none; border-radius: 10px; background: var(--sari);
+    color: #fff; font: inherit; font-weight: 800; cursor: pointer; text-decoration: none;
+}
+@keyframes modalGel { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+@media (max-width: 900px) {
+    .giris-sol { display: none; }
+    .giris-sag { max-width: none; padding: 24px 22px; }
+    .logo-satir { justify-content: center; }
+}

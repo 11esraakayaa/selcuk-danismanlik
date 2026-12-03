@@ -1,0 +1,58 @@
+@model OfisSayfa
+@*
+    Danışman ofisi + haftalık görüşme saatleri (salt okunur gösterim).
+    Öğrenci "Danışman Bilgileri" ve danışmanın kendi sayfasında kullanılır.
+*@
+@{
+    var simdi = DateTime.Now;
+    var suAn = OfisKurallari.SuAnki(Model.Saatler, simdi);
+    var siradaki = suAn == null ? OfisKurallari.Siradaki(Model.Saatler, simdi) : null;
+    var o = Model.Ofis;
+}
+<dl class="bilgi-liste">
+    <div class="bilgi-satir"><dt>Ofis</dt><dd>@(o != null && o.Konum.Length > 0 ? o.Konum : "Girilmemiş")</dd></div>
+    @if (o?.DahiliTelefon != null)
+    {
+        <div class="bilgi-satir"><dt>Dahili</dt><dd>@o.DahiliTelefon</dd></div>
+    }
+    @if (o?.Aciklama != null)
+    {
+        <div class="bilgi-satir"><dt>Not / yol tarifi</dt><dd>@o.Aciklama</dd></div>
+    }
+    <div class="bilgi-satir">
+        <dt>Durum</dt>
+        <dd>
+            @if (suAn != null)
+            {
+                <span class="rozet yesil">Şu an görüşme saatinde (@OfisKurallari.Saat(suAn.Bitis)'e kadar)</span>
+            }
+            else if (siradaki is { } s)
+            {
+                <span class="rozet sari">Sıradaki: @OfisKurallari.GunAdi(s.Saat.Gun) @OfisKurallari.Saat(s.Saat.Baslangic) (@s.Tarih.ToString("dd.MM"))</span>
+            }
+            else
+            {
+                <span class="rozet">Görüşme saati girilmemiş</span>
+            }
+        </dd>
+    </div>
+</dl>
+
+@if (Model.Saatler.Count > 0)
+{
+    <div class="tablo-kutu" style="margin-top:12px">
+        <table class="tablo">
+            <thead><tr><th>Gün</th><th>Saat</th><th>Açıklama</th></tr></thead>
+            <tbody>
+                @foreach (var s in Model.Saatler)
+                {
+                    <tr>
+                        <td>@OfisKurallari.GunAdi(s.Gun)</td>
+                        <td>@OfisKurallari.Saat(s.Baslangic) – @OfisKurallari.Saat(s.Bitis)</td>
+                        <td>@(s.Aciklama ?? "")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

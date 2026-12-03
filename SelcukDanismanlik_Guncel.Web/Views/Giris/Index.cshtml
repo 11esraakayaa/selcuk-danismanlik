@@ -1,0 +1,97 @@
+@model GirisFormModel
+@inject Microsoft.Extensions.Hosting.IHostEnvironment Ortam
+@inject Microsoft.Extensions.Configuration.IConfiguration Ayar
+@{
+    Layout = null;
+    var demoGoster = Ortam.IsDevelopment() || Ayar.GetValue<bool>("Giris:DemoHesaplariGoster");
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Giriş | Selçuk Üniversitesi Öğrenci - Danışmanlık Otomasyonu</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/giris.css" asp-append-version="true" />
+</head>
+<body>
+    <partial name="_SolPanel" />
+
+    <section class="giris-sag">
+        <div class="logo-satir">
+            <img src="~/images/selcuklogo1.png" alt="Selçuk Üniversitesi" class="giris-logo" onerror="this.style.display='none'" />
+        </div>
+
+        <div class="giris-icerik">
+            <div class="tur-rozet">
+                <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
+                Tek Giriş · Öğrenci, Danışman, Bölüm Başkanı
+            </div>
+            <div class="giris-baslik">
+                <h2>Giriş Yap</h2>
+                <p>Üniversite e-posta adresiniz ve şifrenizle giriş yapınız. Rolünüz üniversite sisteminden otomatik belirlenir.</p>
+            </div>
+
+            <form method="post" action="/Giris">
+                @Html.AntiForgeryToken()
+                <div class="form-alan">
+                    <label for="eposta">E-posta</label>
+                    <input id="eposta" name="eposta" type="email" value="@Model.Eposta" placeholder="ogrencino@ogr.selcuk.edu.tr veya kurumsal@selcuk.edu.tr" autocomplete="username" maxlength="150" required autofocus />
+                </div>
+                <div class="form-alan">
+                    <label for="sifre">Şifre</label>
+                    <input id="sifre" name="sifre" type="password" placeholder="••••••••" autocomplete="current-password" maxlength="128" required />
+                </div>
+                <button type="submit" class="btn-giris">Giriş Yap</button>
+            </form>
+
+            <div class="form-linkler">
+                <span>Şifrenizi üniversitenin Bilgi İşlem Daire Başkanlığı üzerinden yenileyebilirsiniz.</span>
+            </div>
+
+            @if (demoGoster)
+            {
+                <div class="demo-bilgi">
+                    <strong>Deneme hesapları</strong> (Selçuk Üniversitesi Test API)<br />
+                    Öğrenci: 202633001@@ogr.selcuk.edu.tr · <strong>Ogrenci2026!</strong><br />
+                    Danışman: ekaraca@@selcuk.edu.tr · <strong>Danisman2026!</strong><br />
+                    Bölüm Başkanı: ytemiz@@selcuk.edu.tr · <strong>Deniz42#</strong>
+                </div>
+            }
+        </div>
+    </section>
+
+    @if (Model.Basarili)
+    {
+        <div class="modal-arka">
+            <div class="modal">
+                <div class="modal-ikon basari">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7" /></svg>
+                </div>
+                <h3>Giriş Başarılı</h3>
+                <p>Bilgileriniz doğrulandı, yönlendiriliyorsunuz.</p>
+                <a class="btn-tamam" href="@Model.YonlendirmeUrl">Tamam</a>
+            </div>
+        </div>
+        <script>setTimeout(function () { location.href = '@Model.YonlendirmeUrl'; }, 1000);</script>
+    }
+    @if (Model.Hatali)
+    {
+        <div class="modal-arka" id="hataModal">
+            <div class="modal">
+                <div class="modal-ikon hata">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                </div>
+                <h3>Giriş Yapılamadı</h3>
+                <p>@Model.Mesaj</p>
+                <button type="button" id="hataTamam">Tamam</button>
+            </div>
+        </div>
+        <script>
+            document.getElementById('hataTamam').addEventListener('click', function () {
+                document.getElementById('hataModal').remove(); document.getElementById('sifre').focus();
+            });
+        </script>
+    }
+</body>
+</html>

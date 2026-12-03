@@ -1,0 +1,52 @@
+@model ErisimSayfa
+@{
+    ViewData["Title"] = "Erişim Kayıtları";
+    string RolAdi(string r) => r switch { Roller.Ogrenci => "Öğrenci", Roller.BolumBaskani => "Bölüm Başkanı", _ => "Danışman" };
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h1>Erişim Kayıtları</h1>
+        <p>KVKK gereği bölümünüzdeki öğrenci verilerine kimin, ne zaman, hangi işlemle eriştiği. Kayıtlar değiştirilemez.</p>
+    </div>
+</div>
+
+<form method="get" action="/Yonetici/ErisimKayitlari" class="filtre-kart">
+    <div class="filtre-satir">
+        <div class="alan genis">
+            <label for="ogrenciNo">Öğrenci no</label>
+            <input type="text" id="ogrenciNo" name="ogrenciNo" value="@Model.OgrenciNo" placeholder="9 haneli öğrenci no" inputmode="numeric" maxlength="9" pattern="\d{9}" />
+        </div>
+        <div style="display:flex;gap:8px">
+            <button type="submit" class="btn btn-sari">Filtrele</button>
+            <a href="/Yonetici/ErisimKayitlari" class="btn btn-gri">Temizle</a>
+        </div>
+    </div>
+</form>
+
+<section class="kart">
+    <div class="kart-baslik"><h3>@Gorunum.Ikon("kilit") Son Erişimler</h3><span>En fazla 300 kayıt</span></div>
+    <div class="tablo-kutu">
+        <table class="tablo">
+            <thead><tr><th>Tarih</th><th>Kullanıcı</th><th>Rol</th><th>İşlem</th><th>Öğrenci</th><th>Ayrıntı</th><th>IP</th></tr></thead>
+            <tbody>
+                @if (Model.Kayitlar.Count == 0)
+                {
+                    <tr><td colspan="7" class="bos-satir">Kayıt yok.</td></tr>
+                }
+                @foreach (var k in Model.Kayitlar)
+                {
+                    <tr>
+                        <td><small>@Gorunum.TarihSaat(k.Tarih)</small></td>
+                        <td><strong>@k.KullaniciAdi</strong><small style="display:block;color:var(--gri)">@k.KullaniciKimlik</small></td>
+                        <td>@RolAdi(k.Rol)</td>
+                        <td>@k.Islem</td>
+                        <td>@if (k.OgrenciNo != null) { <a href="/Yonetici/ErisimKayitlari?ogrenciNo=@k.OgrenciNo">@k.OgrenciNo</a> }</td>
+                        <td><small>@k.Ayrinti</small></td>
+                        <td><small>@k.IpAdresi</small></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

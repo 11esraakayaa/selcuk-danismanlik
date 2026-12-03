@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+.env
+
+# Yüklenen öğrenci fotoğrafları (kişisel veri, repoya girmez)
+**/App_Data/

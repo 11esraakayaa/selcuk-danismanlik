@@ -1,0 +1,118 @@
+@model AyarlarSayfa
+@{
+    ViewData["Title"] = "Ayarlar";
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h1>Ayarlar</h1>
+        <p>Burs değerlendirmesinde kullanılan asgari ücret ve kriter puanları. Bu ayarları yalnızca bölüm başkanlığı değiştirebilir.</p>
+    </div>
+</div>
+
+<section class="kart">
+    <div class="kart-baslik"><h3>@Gorunum.Ikon("burs") Asgari Ücret (@Model.AsgariUcretTuru)</h3><span>Kişi başı gelir bu tutara göre değerlendirilir</span></div>
+    <div class="kart-govde">
+        <div class="izgara-2">
+            <dl class="bilgi-liste">
+                <div class="bilgi-satir"><dt>Kullanılan tür</dt><dd><span class="rozet">@Model.AsgariUcretTuru</span></dd></div>
+                <div class="bilgi-satir"><dt>Geçerli tutar</dt><dd>@Gorunum.ParaKurus(Model.AsgariUcret)</dd></div>
+                <div class="bilgi-satir"><dt>Kaynak</dt><dd>@Model.AsgariUcretKaynak</dd></div>
+                @if (Model.AsgariUcretTarih.HasValue)
+                {
+                    <div class="bilgi-satir"><dt>Son güncelleme</dt><dd>@Gorunum.TarihSaat(Model.AsgariUcretTarih.Value) @(Model.AsgariUcretGuncelleyen != null ? "· " + Model.AsgariUcretGuncelleyen : "")</dd></div>
+                }
+            </dl>
+            <div>
+                <form method="post" action="/Yonetici/AsgariUcret" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+                    @Html.AntiForgeryToken()
+                    <div class="alan" style="min-width:120px">
+                        <label for="tur">Tür</label>
+                        <select id="tur" name="tur">
+                            <option value="Brüt" selected="@(Model.AsgariUcretTuru == "Brüt")">Brüt</option>
+                            <option value="Net" selected="@(Model.AsgariUcretTuru == "Net")">Net</option>
+                        </select>
+                    </div>
+                    <div class="alan" style="flex:1;min-width:160px">
+                        <label for="tutar">Manuel giriş (₺)</label>
+                        <input type="number" id="tutar" name="tutar" step="0.01" min="1000" value="@Model.AsgariUcret.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                    </div>
+                    <button type="submit" class="btn btn-sari">Kaydet</button>
+                </form>
+                <p class="kart-not" style="margin:10px 0 0">Okul servisi asgari ücret bilgisi vermediği için tutar elle girilir. Türü değiştirirken tutarı da o türe göre girin (2026: brüt 33.030,00 ₺ · net 28.075,50 ₺). Varsayılan: brüt.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="kart">
+    <div class="kart-baslik">
+        <h3>@Gorunum.Ikon("ayar") Burs Değerlendirme Kriterleri</h3>
+        <span>Puan alanlarının tavanları toplamı: <strong>@Model.ToplamTavan</strong> (puan 100 üzerinden ölçeklenir)</span>
+    </div>
+    <div class="kart-govde">
+        <form method="post" action="/Yonetici/Kriterler">
+            @Html.AntiForgeryToken()
+            @for (int i = 0; i < Model.Alanlar.Count; i++)
+            {
+                var a = Model.Alanlar[i];
+                <div class="kriter-alan">
+                    <input type="hidden" name="alanlar[@i].Alan" value="@a.Alan" />
+                    <div class="kriter-ust">
+                        <div>
+                            <h4>@a.Harf. @a.Baslik</h4>
+                            <p>@a.Aciklama</p>
+                        </div>
+                        <div class="kriter-ust-sag">
+                            @if (a.Tur == "Puan")
+                            {
+                                <label>Tavan <input class="girdi sayi-girdi" type="number" name="alanlar[@i].Tavan" value="@a.Tavan" min="0" max="100" /></label>
+                            }
+                            else
+                            {
+                                <input type="hidden" name="alanlar[@i].Tavan" value="@a.Tavan" />
+                            }
+                            <label><input type="checkbox" name="alanlar[@i].Aktif" value="true" checked="@a.Aktif" style="accent-color:var(--sari)" /> Aktif</label>
+                            <input type="hidden" name="alanlar[@i].Aktif" value="false" />
+                        </div>
+                    </div>
+                    @for (int j = 0; j < a.Kalemler.Count; j++)
+                    {
+                        var kl = a.Kalemler[j];
+                        <div class="kriter-satir">
+                            <input type="hidden" name="alanlar[@i].Kalemler[@j].Kod" value="@kl.Kod" />
+                            <span>@kl.Etiket</span>
+                            <span style="display:flex;gap:10px;align-items:center">
+                                @if (a.Tur == "Eleme")
+                                {
+                                    <select class="girdi" style="width:auto" name="alanlar[@i].Kalemler[@j].Puan">
+                                        <option value="1" selected="@(kl.Puan > 0)">Uygula</option>
+                                        <option value="0" selected="@(kl.Puan == 0)">Uygulama</option>
+                                    </select>
+                                }
+                                else
+                                {
+                                    <input class="girdi sayi-girdi" type="number" name="alanlar[@i].Kalemler[@j].Puan" value="@kl.Puan" min="0" max="100" />
+                                    <small style="color:var(--gri)">@(kl.Carpan ? "puan × adet" : "puan")</small>
+                                }
+                                @if (kl.AltTavan.HasValue)
+                                {
+                                    <small style="color:var(--gri)">en çok</small>
+                                    <input class="girdi sayi-girdi" type="number" name="alanlar[@i].Kalemler[@j].AltTavan" value="@kl.AltTavan" min="0" max="100" />
+                                }
+                            </span>
+                        </div>
+                    }
+                </div>
+            }
+            <div class="form-alt">
+                <span>Değişiklikler tüm öğrencilerin burs puanına hemen yansır.</span>
+                <button type="submit" class="btn btn-sari">@Gorunum.Ikon("tik") Kriterleri Kaydet</button>
+            </div>
+        </form>
+        <form method="post" action="/Yonetici/VarsayilanaDon" data-onay="Tüm kriterler formdaki varsayılan değerlere döndürülsün mü?" style="margin-top:10px">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-gri btn-kucuk">Varsayılan değerlere dön</button>
+        </form>
+    </div>
+</section>

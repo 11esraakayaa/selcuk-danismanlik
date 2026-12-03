@@ -1,0 +1,168 @@
+@model OgrenciKart
+@{
+    Layout = null;
+    var o = Model.Api;
+    var f = Model.Form;
+    var foto = ViewBag.Foto as string;
+    string D(string? s) => string.IsNullOrWhiteSpace(s) ? "" : s;
+    string Di(int? s) => s?.ToString() ?? "";
+    string EH(bool? b) => b == null ? "" : b.Value ? "Evet" : "Hayır";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <title>Öğrenci Bilgi Formu - @o.OgrenciNo @o.AdSoyad</title>
+    <style>
+        @@page { size: A4; margin: 12mm 13mm 14mm; }
+        * { box-sizing: border-box; }
+        body { font-family: "Segoe UI", Arial, sans-serif; color: #111; font-size: 10.5pt; margin: 0; background: #E9E6DD; }
+        .sayfa { width: 210mm; min-height: 297mm; margin: 16px auto; background: #fff; padding: 13mm; box-shadow: 0 4px 20px rgba(0,0,0,.12); }
+        .ust { display: flex; align-items: center; gap: 14px; border-bottom: 3px solid #F2B705; padding-bottom: 10px; }
+        .ust img.logo { height: 62px; }
+        .ust-yazi { flex: 1; text-align: center; }
+        .ust-yazi div { font-size: 9.5pt; color: #333; }
+        .ust-yazi h1 { margin: 4px 0 0; font-size: 14.5pt; letter-spacing: 1px; color: #0F1F3D; }
+        .foto { width: 28mm; height: 35mm; border: 1px solid #999; display: flex; align-items: center; justify-content: center; font-size: 9pt; color: #888; overflow: hidden; }
+        .foto img { width: 100%; height: 100%; object-fit: cover; }
+        h2 { font-size: 10pt; margin: 12px 0 0; padding: 4px 8px; background: #0F1F3D; color: #fff; letter-spacing: .5px; }
+        table { width: 100%; border-collapse: collapse; }
+        td { border: 1px solid #BDB8AA; padding: 4px 7px; vertical-align: top; font-size: 9.8pt; }
+        td.e { width: 24%; background: #F6F3EA; font-weight: 600; color: #333; }
+        .imza { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 22px; }
+        .imza div { border-top: 1px solid #333; padding-top: 6px; text-align: center; font-size: 9.5pt; }
+        .alt { margin-top: 14px; font-size: 8.5pt; color: #666; display: flex; justify-content: space-between; }
+        .arac { text-align: center; margin: 16px; }
+        .arac button { background: #F2B705; color: #0F1F3D; border: none; padding: 10px 22px; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer; }
+        .arac a { color: #0F1F3D; font-weight: 700; margin-left: 10px; }
+        @@media print {
+            body { background: #fff; }
+            .sayfa { margin: 0; width: auto; min-height: 0; padding: 0; box-shadow: none; }
+            .arac { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="arac">
+        <button type="button" onclick="window.print()">🖨 Yazdır / PDF Olarak Kaydet</button>
+        <a href="/OgrenciDosyasi/BilgiFormuExcel/@o.OgrenciNo">Excel olarak indir</a>
+    </div>
+
+    <div class="sayfa">
+        <div class="ust">
+            <img class="logo" src="/images/selcuklogo1.png" alt="" onerror="this.style.visibility='hidden'" />
+            <div class="ust-yazi">
+                <div>T.C.</div>
+                <div><strong>SELÇUK ÜNİVERSİTESİ</strong></div>
+                <div>@o.Fakulte · @o.Bolum</div>
+                <h1>ÖĞRENCİ BİLGİ FORMU</h1>
+            </div>
+            <div class="foto">
+                @if (foto != null)
+                {
+                    <img src="@foto" alt="" />
+                }
+                else
+                {
+                    <span>Fotoğraf</span>
+                }
+            </div>
+        </div>
+
+        <h2>KİMLİK VE AKADEMİK BİLGİLER (Okul servisi)</h2>
+        <table>
+            <tr><td class="e">Öğrenci No</td><td>@o.OgrenciNo</td><td class="e">Ad Soyad</td><td>@o.AdSoyad</td></tr>
+            <tr><td class="e">Fakülte</td><td>@o.Fakulte</td><td class="e">Bölüm</td><td>@o.Bolum</td></tr>
+            <tr>
+                <td class="e">Sınıf</td><td colspan="@(o.Uyruk == null ? 3 : 1)">@o.Sinif</td>
+                @if (o.Uyruk != null)
+                {
+                    <td class="e">Uyruk</td><td>@o.Uyruk</td>
+                }
+            </tr>
+            <tr><td class="e">GANO</td><td>@Gorunum.Gano(o.Gano)</td><td class="e">Öğrenim Durumu</td><td>@o.OgrenciDurumu</td></tr>
+            <tr><td class="e">Mezun Olabilir</td><td>@EH(o.MezunOlabilir)</td><td class="e">Danışman</td><td>@(o.Danisman?.TamAd ?? "")</td></tr>
+            <tr><td class="e">E-posta</td><td colspan="3">@o.Eposta</td></tr>
+        </table>
+
+        <h2>İLETİŞİM VE ADRES</h2>
+        <table>
+            <tr><td class="e">Cep Telefonu</td><td>@D(VeriStandartlari.TelefonGoster(f?.Telefon))</td><td class="e">Yaşadığı İl</td><td>@D(f?.IkametIl) @(VeriStandartlari.IlKodu(f?.IkametIl) is string pk ? "(" + pk + ")" : "")</td></tr>
+            <tr><td class="e">Kaldığı Yer</td><td>@D(f?.Barinma)</td><td class="e">Çalışma Durumu</td><td>@D(f?.CalismaDurumu)</td></tr>
+            <tr><td class="e">Adres</td><td colspan="3">@D(f?.IkametAdres)</td></tr>
+        </table>
+
+        <h2>AİLE VE EKONOMİK DURUM</h2>
+        <table>
+            <tr><td class="e">Ailenin Yaşadığı İl</td><td>@D(f?.AileIkametIl)</td><td class="e">Ailenin Oturduğu Ev</td><td>@D(f?.AileKonutu)</td></tr>
+            <tr><td class="e">Aylık Net Aile Geliri</td><td>@(f?.AylikAileGeliri != null ? Gorunum.Para(f.AylikAileGeliri.Value) : "")</td><td class="e">Ailedeki Birey</td><td>@Di(f?.AileBireySayisi)</td></tr>
+            <tr><td class="e">Kişi Başı Gelir</td><td>@(Model.KisiBasiGelir != null ? Gorunum.Para(Model.KisiBasiGelir.Value) : "")</td><td class="e">Asgari Ücrete Oranı</td><td>@(Model.GelirOrani != null ? "%" + Model.GelirOrani.Value.ToString("0") : "")</td></tr>
+            <tr><td class="e">Anne-Baba Durumu</td><td colspan="3">@D(f?.AnneBabaDurumu)</td></tr>
+            <tr><td class="e">Şehit / Gazi Yakınlığı</td><td colspan="3">@D(f?.SehitGaziYakinligi)</td></tr>
+            <tr><td class="e">Kardeş Sayısı</td><td>@Di(f?.KardesSayisi)</td><td class="e">Okuyan (Üniv. / İlk-Orta)</td><td>@Di(f?.UniversitedeOkuyanKardes) / @Di(f?.OrtaogretimdeOkuyanKardes)</td></tr>
+            <tr><td class="e">Anne Mesleği</td><td>@D(f?.AnneMeslek)</td><td class="e">Baba Mesleği</td><td>@D(f?.BabaMeslek)</td></tr>
+            <tr><td class="e">Bakıma Muhtaç Birey</td><td colspan="3">@EH(f?.AiledeEngelliBirey)</td></tr>
+        </table>
+
+        <h2>SAĞLIK VE ÖZEL DURUMLAR</h2>
+        <table>
+            <tr><td class="e">Engel Durumu</td><td>@D(f?.EngelDurumu)</td><td class="e">Engel Oranı</td><td>@(f?.EngelOrani != null ? "%" + f.EngelOrani : "")</td></tr>
+            <tr><td class="e">Engel Açıklaması</td><td>@D(f?.EngelAciklama)</td><td class="e">Kan Grubu</td><td>@D(f?.KanGrubu)</td></tr>
+            <tr><td class="e">Rahatsızlık</td><td colspan="3">@D(f?.KronikHastalik)</td></tr>
+            <tr><td class="e">Milli Sporcu</td><td>@EH(f?.MilliSporcu)</td><td class="e">Son 1 Yılda Afetzede</td><td>@EH(f?.Afetzede)</td></tr>
+            <tr><td class="e">Acil Durum Kişisi</td><td>@D(f?.AcilKisiAdSoyad) @(f?.AcilKisiYakinlik != null ? "(" + f.AcilKisiYakinlik + ")" : "")</td><td class="e">Telefonu</td><td>@D(VeriStandartlari.TelefonGoster(f?.AcilKisiTelefon))</td></tr>
+        </table>
+
+        <h2>BURS BİLGİLERİ</h2>
+        <table>
+            <tr>
+                <td class="e">Aldığı Burslar</td>
+                <td colspan="3">
+                    @if (Model.Burslar.Count == 0)
+                    {
+                        <span>Burs almıyor</span>
+                    }
+                    else
+                    {
+                        @(string.Join(" · ", Model.Burslar.Select(b => $"{b.BursTuru}{(b.BursTuru == Secenekler.DigerBurs && b.KurumAdi != null ? " (" + b.KurumAdi + ")" : "")}: {Gorunum.Para(b.AylikTutar)}/ay")))
+                        <strong> (Toplam @Gorunum.Para(Model.AylikBursToplami)/ay)</strong>
+                    }
+                </td>
+            </tr>
+            <tr>
+                <td class="e">Burs Puanı</td>
+                <td colspan="3">
+                    @if (Model.Puan == null)
+                    {
+                        <span>Hesaplanmadı (form eksik)</span>
+                    }
+                    else
+                    {
+                        <span>@Model.Puan.Puan / 100</span>
+                        @if (Model.Puan.Oncelikli)
+                        {
+                            <span> · Öncelikli grup +@Model.Puan.EkPuan (@(string.Join(", ", Model.Puan.OncelikNedenleri)))</span>
+                        }
+                        @if (Model.Puan.Elendi)
+                        {
+                            <span> · Ön eleme: @(string.Join(", ", Model.Puan.ElemeNedenleri))</span>
+                        }
+                    }
+                </td>
+            </tr>
+        </table>
+
+        <p style="font-size:9pt;margin-top:12px">Yukarıdaki bilgilerin doğru olduğunu beyan ederim.</p>
+
+        <div class="imza">
+            <div>Öğrenci<br />@o.AdSoyad<br /><br />İmza</div>
+            <div>Danışman<br />@(o.Danisman?.TamAd ?? "")<br /><br />İmza</div>
+        </div>
+
+        <div class="alt">
+            <span>Form güncelleme: @(f?.GuncellemeTarihi != null ? Gorunum.TarihSaat(f.GuncellemeTarihi.Value) : "—")</span>
+            <span>Çıktı alan: @ViewBag.Yazdiran · @Gorunum.TarihSaat(DateTime.Now)</span>
+        </div>
+    </div>
+</body>
+</html>

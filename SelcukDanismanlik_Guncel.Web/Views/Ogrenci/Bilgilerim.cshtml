@@ -1,0 +1,191 @@
+@model OgrenciBilgiFormu
+@removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    ViewData["Title"] = "Bilgilerim";
+    OgrenciDetay? o = ViewBag.Ogrenci;
+}
+@{
+    void Secim(string ad, string? deger, string[] liste, string bos = "Seçiniz")
+    {
+        <select name="@ad" id="@ad">
+            <option value="">@bos</option>
+            @foreach (var s in liste)
+            {
+                <option value="@s" selected="@(s == deger)">@s</option>
+            }
+        </select>
+    }
+    void Satir(string etiket, string? deger)
+    {
+        if (!string.IsNullOrWhiteSpace(deger))
+        {
+            <div class="bilgi-satir"><dt>@etiket</dt><dd>@deger</dd></div>
+        }
+    }
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h1>Bilgilerim</h1>
+        <p>Kişisel bilgilerinizi güncel tutunuz. Kimlik ve akademik bilgiler üniversite sisteminden gelir, buradan değiştirilemez.</p>
+    </div>
+    <div class="baslik-butonlar">
+        <a href="/Ogrenci/Fotograf" class="btn btn-gri">@Gorunum.Ikon("kisi") Fotoğrafım</a>
+        <a href="/OgrenciDosyasi/Cikti/@Model.OgrenciNo" target="_blank" class="btn btn-gri">@Gorunum.Ikon("yazici") Çıktı Al</a>
+    </div>
+</div>
+
+<div class="izgara-2-1">
+    <!-- ============ SOL: öğrencinin düzenleyebildiği bilgiler ============ -->
+    <section class="kart">
+        <div class="kart-baslik"><h3>@Gorunum.Ikon("kalem") Kişisel Bilgiler</h3><span>Düzenlenebilir</span></div>
+        <div class="kart-govde">
+            <form method="post" action="/Ogrenci/Bilgilerim">
+                @Html.AntiForgeryToken()
+
+                <div class="form-bolum">
+                    <h4><b>1</b> İletişim</h4>
+                    <div class="form-izgara">
+                        <div class="alan">
+                            <label for="Telefon">Cep Telefonu</label>
+                            <input type="tel" id="Telefon" name="Telefon" value="@VeriStandartlari.TelefonGoster(Model.Telefon)" placeholder="0555 123 45 67" maxlength="20" />
+                            <small>Uluslararası biçimde (+90…) saklanır.</small>
+                        </div>
+                        <div class="alan">
+                            <label for="IkametIl">İkamet Ettiğiniz Şehir</label>
+                            @{ Secim("IkametIl", Model.IkametIl, Secenekler.Iller); }
+                        </div>
+                        <div class="alan tam">
+                            <label for="IkametAdres">Adres</label>
+                            <textarea id="IkametAdres" name="IkametAdres" maxlength="300" style="min-height:70px">@Model.IkametAdres</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-bolum">
+                    <h4><b>2</b> Sağlık <small style="font-weight:600;color:var(--gri)">(özel nitelikli kişisel veri)</small></h4>
+                    <label class="onay-satir" style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;font-size:13px">
+                        <input type="checkbox" id="SaglikRizasi" name="SaglikRizasi" value="true" @(Model.SaglikRizasi ? "checked" : "") style="margin-top:3px" />
+                        <span>
+                            KVKK md. 6 kapsamında sağlık bilgilerimin (engel durumu, kan grubu, kronik rahatsızlık) yalnızca danışmanlık
+                            hizmeti ve acil durumlar için işlenmesine <strong>açık rıza</strong> veriyorum. Bu bilgiler şifreli saklanır;
+                            rızamı kutucuğu kaldırarak geri alabilirim, bu durumda bilgiler silinir.
+                            @if (Model.SaglikRizasi && Model.SaglikRizaTarihi.HasValue) { <br /><small>Rıza tarihi: @Gorunum.TarihSaat(Model.SaglikRizaTarihi.Value)</small> }
+                        </span>
+                    </label>
+                    <input type="hidden" name="SaglikRizasi" value="false" />
+                    <div class="form-izgara" id="saglikAlanlari">
+                        <div class="alan">
+                            <label for="KanGrubu">Kan Grubu</label>
+                            @{ Secim("KanGrubu", Model.KanGrubu, Secenekler.KanGrubu); }
+                        </div>
+                        <div class="alan">
+                            <label for="EngelDurumu">Engel Durumu</label>
+                            @{ Secim("EngelDurumu", Model.EngelDurumu, Secenekler.Engel); }
+                        </div>
+                        <div class="alan" id="engelOraniAlan">
+                            <label for="EngelOrani">Engel Oranı (%)</label>
+                            <input type="number" id="EngelOrani" name="EngelOrani" value="@Model.EngelOrani" min="0" max="100" />
+                            <small>Yalnızca resmi (belgeli) engelliler için</small>
+                        </div>
+                        <div class="alan" id="engelAciklamaAlan">
+                            <label for="EngelAciklama">Engel Açıklaması</label>
+                            <input type="text" id="EngelAciklama" name="EngelAciklama" value="@Model.EngelAciklama" maxlength="200" />
+                        </div>
+                        <div class="alan tam">
+                            <label for="KronikHastalik">Kronik Rahatsızlık / Sürekli Kullanılan İlaç</label>
+                            <input type="text" id="KronikHastalik" name="KronikHastalik" value="@Model.KronikHastalik" maxlength="300" placeholder="Yoksa boş bırakınız" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-bolum">
+                    <h4><b>3</b> Acil Durumda Ulaşılacak Kişi</h4>
+                    <div class="form-izgara">
+                        <div class="alan">
+                            <label for="AcilKisiAdSoyad">Ad Soyad</label>
+                            <input type="text" id="AcilKisiAdSoyad" name="AcilKisiAdSoyad" value="@Model.AcilKisiAdSoyad" maxlength="100" />
+                        </div>
+                        <div class="alan">
+                            <label for="AcilKisiYakinlik">Yakınlık</label>
+                            <input type="text" id="AcilKisiYakinlik" name="AcilKisiYakinlik" value="@Model.AcilKisiYakinlik" maxlength="50" placeholder="Anne, baba, kardeş..." />
+                        </div>
+                        <div class="alan">
+                            <label for="AcilKisiTelefon">Telefon</label>
+                            <input type="tel" id="AcilKisiTelefon" name="AcilKisiTelefon" value="@VeriStandartlari.TelefonGoster(Model.AcilKisiTelefon)" maxlength="20" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-alt">
+                    <span>@(Model.GuncellemeTarihi.HasValue ? "Son güncelleme: " + Gorunum.TarihSaat(Model.GuncellemeTarihi.Value) : "Henüz kaydedilmedi")</span>
+                    <button type="submit" class="btn btn-sari">@Gorunum.Ikon("tik") Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- ============ SAĞ: üniversite sisteminden gelen bilgiler (salt okunur) ============ -->
+    <div>
+        <section class="kart">
+            <div class="kart-baslik"><h3>@Gorunum.Ikon("kilit") Kimlik Bilgileri</h3></div>
+            <div class="kart-govde">
+                <div class="salt-okunur-not">@Gorunum.Ikon("kilit") Üniversite sisteminden gelir, değiştirilemez.</div>
+                @if (o != null)
+                {
+                    <dl class="bilgi-liste">
+                        @{
+                            Satir("Ad", o.Ad);
+                            Satir("Soyad", o.Soyad);
+                            Satir("Öğrenci No", o.OgrenciNo);
+                            Satir("Uyruk", o.Uyruk);
+                            Satir("E-posta", o.Eposta);
+                        }
+                    </dl>
+                }
+            </div>
+        </section>
+
+        <section class="kart">
+            <div class="kart-baslik"><h3>@Gorunum.Ikon("kep") Akademik Bilgiler</h3></div>
+            <div class="kart-govde">
+                @if (o != null)
+                {
+                    <dl class="bilgi-liste">
+                        @{
+                            Satir("Fakülte", o.Fakulte);
+                            Satir("Bölüm", o.Bolum);
+                            Satir("Sınıf", o.Sinif + ". sınıf");
+                            Satir("GANO", Gorunum.Gano(o.Gano));
+                            Satir("Öğrenim Durumu", o.OgrenciDurumu);
+                            Satir("Mezun Olabilir", o.MezunOlabilir ? "Evet" : "Hayır");
+                            Satir("Danışman", o.Danisman?.TamAd);
+                        }
+                    </dl>
+                }
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var engel = document.getElementById('EngelDurumu');
+            function guncelle() {
+                var v = engel.value || '';
+                document.getElementById('engelOraniAlan').style.display = v.indexOf('Resmi') === 0 ? '' : 'none';
+                document.getElementById('engelAciklamaAlan').style.display = (v === '' || v === 'Yok') ? 'none' : '';
+            }
+            engel.addEventListener('change', guncelle);
+            guncelle();
+            var riza = document.getElementById('SaglikRizasi');
+            function rizaGuncelle() {
+                document.querySelectorAll('#saglikAlanlari input, #saglikAlanlari select').forEach(function (el) { el.disabled = !riza.checked; });
+                document.getElementById('saglikAlanlari').style.opacity = riza.checked ? '1' : '.45';
+            }
+            riza.addEventListener('change', rizaGuncelle);
+            rizaGuncelle();
+        })();
+    </script>
+}

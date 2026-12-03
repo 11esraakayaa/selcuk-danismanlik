@@ -1,0 +1,5 @@
+Bu klasöre eski projenizdeki görselleri kopyalayın:
+- selcukuzaktan.jpg  (giriş ekranı arka planı)
+- selcuklogo1.png    (logo)
+- ogrenciler/233301015.jpg  (öğrenci fotoğrafı, dosya adı = öğrenci no)
+- personel/100102.jpg      (danışman fotoğrafı, dosya adı = sicil no; eski salan.jpg)

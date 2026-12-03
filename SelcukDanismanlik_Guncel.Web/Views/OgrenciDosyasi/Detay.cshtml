@@ -1,0 +1,255 @@
+@model OgrenciDosyaSayfa
+@{
+    var k = Model.Kart;
+    var o = k.Api;
+    var p = k.Puan;
+    ViewData["Title"] = o.AdSoyad;
+    var listeAdresi = Model.BolumBaskaniGorunumu ? "/Yonetici/Ogrenciler" : "/Danisman/Ogrenciler";
+    var simdi = DateTime.Now;
+    ViewData["AktifMenu"] = listeAdresi;
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h1>Öğrenci Profili</h1>
+        <p><a href="@listeAdresi" style="text-decoration:none;color:var(--gri)">← Öğrenci listesine dön</a></p>
+    </div>
+    <div class="baslik-butonlar">
+        <a href="/OgrenciDosyasi/Cikti/@o.OgrenciNo" target="_blank" class="btn btn-gri">@Gorunum.Ikon("yazici") Bilgi Formu Çıktısı</a>
+        <a href="/OgrenciDosyasi/BilgiFormuExcel/@o.OgrenciNo" class="btn btn-gri">@Gorunum.Ikon("excel") Bilgi Formu Excel</a>
+        @if (Model.DanismanGorunumu)
+        {
+            <a href="/OgrenciDosyasi/NotlarExcel/@o.OgrenciNo" class="btn btn-gri">@Gorunum.Ikon("excel") Notlar Excel</a>
+        }
+    </div>
+</div>
+
+@if (Model.DanismanIzni is { } izin)
+{
+    <div class="bant bant-bilgi">Danışman @izin.Bitis.ToString("dd.MM.yyyy") tarihine kadar izinde (@izin.Tur).</div>
+}
+
+<section class="hero" id="ust">
+    <div class="hero-foto">
+        @if (Model.OgrenciFoto != null)
+        {
+            <img src="@Model.OgrenciFoto" alt="" />
+        }
+        else
+        {
+            @FotoServisi.BasHarfler(o.AdSoyad)
+        }
+    </div>
+    <div>
+        <h2>@o.AdSoyad</h2>
+        <p>@o.Fakulte · @o.Bolum</p>
+        <div class="chipler">
+            <span class="chip">@o.Sinif. Sınıf</span>
+            <span class="chip">@o.OgrenciDurumu</span>
+            <span class="chip">Danışman: @(o.Danisman?.TamAd ?? "Atanmamış")</span>
+            @if (k.Takip != null)
+            {
+                <span class="chip" style="background:var(--kirmizi-acik);color:var(--kirmizi)" title="@Gorunum.TarihSaat(k.Takip.Tarih)">⚑ Öncelikli takip: @k.Takip.Neden</span>
+            }
+        </div>
+        @if (Model.DanismanGorunumu)
+        {
+            <form method="post" action="/OgrenciDosyasi/Takip" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ogrenciNo" value="@o.OgrenciNo" />
+                @if (k.Takip == null)
+                {
+                    <input type="text" name="neden" class="girdi" maxlength="200" required placeholder="Takip nedeni (ör. GANO düşüşü, devamsızlık)" style="min-width:260px;flex:1" />
+                    <button type="submit" class="btn btn-sari btn-kucuk">⚑ Öncelikli takibe al</button>
+                }
+                else
+                {
+                    <input type="hidden" name="neden" value="" />
+                    <button type="submit" class="btn btn-gri btn-kucuk">Takipten çıkar</button>
+                }
+            </form>
+        }
+    </div>
+</section>
+
+<div class="stat-grid">
+    <div class="stat-kart"><div class="stat-ikon">@Gorunum.Ikon("kisi")</div><div><div class="stat-deger">@o.OgrenciNo</div><div class="stat-etiket">Öğrenci Numarası</div></div></div>
+    <div class="stat-kart"><div class="stat-ikon">@Gorunum.Ikon("grafik")</div><div><div class="stat-deger">@Gorunum.Gano(o.Gano)</div><div class="stat-etiket">GANO</div></div></div>
+    <div class="stat-kart"><div class="stat-ikon">@Gorunum.Ikon("kitap")</div><div><div class="stat-deger" style="font-size:16px">@o.OgrenciDurumu</div><div class="stat-etiket">Öğrenim Durumu</div></div></div>
+    <div class="stat-kart">
+        <div class="stat-ikon">@Gorunum.Ikon("kep")</div>
+        <div>
+            <div class="stat-deger" style="font-size:16px">@o.MezuniyetYazi</div>
+            <div class="stat-etiket">Mezuniyet Durumu</div>
+        </div>
+    </div>
+</div>
+
+<div class="izgara-2-1">
+    <!-- ================= ÖĞRENCİ BİLGİLERİ ================= -->
+    <section class="kart">
+        <div class="kart-baslik"><h3>@Gorunum.Ikon("form") Öğrenci Bilgileri</h3><span>Üniversite sistemi + öğrencinin girdiği bilgiler</span></div>
+        <div class="kart-govde">
+            <partial name="_OgrenciBilgileri" model="k" />
+        </div>
+    </section>
+
+    <div>
+        <!-- ================= DANIŞMAN NOTLARI ================= -->
+        @if (Model.DanismanGorunumu)
+        {
+            <section class="kart" id="notlar">
+                <div class="kart-baslik"><h3>@Gorunum.Ikon("not") Danışman Notları ve Görüşmeler</h3><span>@Model.Notlar.Count kayıt</span></div>
+                <div class="kart-govde">
+                    <div class="gizli-not">@Gorunum.Ikon("kilit") Notları yalnızca öğrencinin şu anki danışmanı görür. Danışman değişirse notlar yazanın adıyla yeni danışmana geçer; önceki danışman artık göremez.</div>
+
+                    <form method="post" action="/OgrenciDosyasi/NotEkle" style="margin-bottom:16px">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="ogrenciNo" value="@o.OgrenciNo" />
+                        <div class="alan" style="margin-bottom:10px">
+                            <label for="kategori">Kategori</label>
+                            <select id="kategori" name="kategori">
+                                @foreach (var kat in Secenekler.NotKategorileri)
+                                {
+                                    <option value="@kat">@kat</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="gorusme-alanlari">
+                            <div class="alan">
+                                <label for="gorusmeTuru">Görüşme türü</label>
+                                <select id="gorusmeTuru" name="gorusmeTuru">
+                                    <option value="">— Sadece not —</option>
+                                    @foreach (var gt in Secenekler.GorusmeTurleri) { <option>@gt</option> }
+                                </select>
+                            </div>
+                            <div class="alan">
+                                <label for="gorusmeTarihi">Görüşme tarihi</label>
+                                <input type="datetime-local" id="gorusmeTarihi" name="gorusmeTarihi" value="@simdi.ToString("yyyy-MM-ddTHH:mm")" />
+                            </div>
+                            <div class="alan">
+                                <label for="gorusmeDurumu">Durum</label>
+                                <select id="gorusmeDurumu" name="gorusmeDurumu">
+                                    <option value="">Tarihe göre otomatik</option>
+                                    @foreach (var gd in Secenekler.GorusmeDurumlari) { <option>@gd</option> }
+                                </select>
+                            </div>
+                        </div>
+                        <div class="alan">
+                            <label for="icerik">Not</label>
+                            <textarea id="icerik" name="icerik" maxlength="3000" required placeholder="Öğrenciyle ilgili notunuzu yazınız..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-sari btn-blok" style="margin-top:10px">@Gorunum.Ikon("kalem") Not Düş</button>
+                    </form>
+
+                    @if (Model.Notlar.Count == 0)
+                    {
+                        <p class="bos">Henüz not yok.</p>
+                    }
+                    <div class="not-liste">
+                        @foreach (var n in Model.Notlar)
+                        {
+                            var benim = n.YazanSicilNo == Model.BenimSicilNo;
+                            <div class="not-kart @(benim ? "" : "onceki")">
+                                <div class="not-ust">
+                                    <span class="rozet @Gorunum.KategoriRozet(n.Kategori)">@n.Kategori</span>
+                                    @if (n.GorusmeTuru != null)
+                                    {
+                                        <span class="rozet mavi">@n.GorusmeTuru</span>
+                                        <span class="rozet @(n.GorusmeDurumu switch { "Tamamlandı" => "yesil", "İptal" => "kirmizi", _ => "sari" })">@n.GorusmeDurumu</span>
+                                    }
+                                    @if (!benim)
+                                    {
+                                        <span class="rozet lacivert">Önceki danışman</span>
+                                    }
+                                </div>
+                                <p class="not-icerik">@n.Icerik</p>
+                                <div class="not-alt">
+                                    <span class="not-yazan">Yazan: <strong>@n.YazanAdSoyad</strong> · @Gorunum.TarihSaat(n.OlusturmaTarihi)
+                                        @if (n.GorusmeTarihi is { } gt) { <br /><text>Görüşme: @Gorunum.TarihSaat(gt)</text> }</span>
+                                    @if (benim && n.GorusmeDurumu == Secenekler.GorusmePlanlandi)
+                                    {
+                                        <span class="durum-dugmeler">
+                                            @foreach (var yeni in new[] { Secenekler.GorusmeTamamlandi, Secenekler.GorusmeIptal })
+                                            {
+                                                <form method="post" action="/OgrenciDosyasi/NotDurum">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@n.Id" />
+                                                    <input type="hidden" name="ogrenciNo" value="@o.OgrenciNo" />
+                                                    <input type="hidden" name="durum" value="@yeni" />
+                                                    <button type="submit" class="btn @(yeni == Secenekler.GorusmeIptal ? "btn-gri" : "btn-sari") btn-kucuk">@yeni</button>
+                                                </form>
+                                            }
+                                        </span>
+                                    }
+                                    @if (benim)
+                                    {
+                                        <form method="post" action="/OgrenciDosyasi/NotSil" data-onay="Bu not silinsin mi?">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@n.Id" />
+                                            <input type="hidden" name="ogrenciNo" value="@o.OgrenciNo" />
+                                            <button type="submit" class="btn btn-kirmizi btn-kucuk">Sil</button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </section>
+        }
+
+        <!-- ================= ÖZEL DURUMLAR ================= -->
+        <section class="kart">
+            <div class="kart-baslik"><h3>@Gorunum.Ikon("uyari") Özel Durumlar</h3></div>
+            <div class="kart-govde">
+                @if (k.OzelDurumlar.Count == 0)
+                {
+                    <p class="bos">Özel durum yok.</p>
+                }
+                else
+                {
+                    <ul class="mini-liste">
+                        @foreach (var d in k.OzelDurumlar)
+                        {
+                            <li><span class="rozet @d.Renk">@d.Tur</span><span style="text-align:right">@d.Aciklama</span></li>
+                        }
+                    </ul>
+                }
+                @if (Model.BolumBaskaniGorunumu)
+                {
+                    <p class="kart-not" style="margin:12px 0 0">Danışman notu sayısı: <strong>@Model.NotSayisi</strong> (not içerikleri yalnızca danışmana açıktır)</p>
+                }
+            </div>
+        </section>
+
+        <!-- ================= BURS PUANI ================= -->
+        <section class="kart">
+            <div class="kart-baslik"><h3>@Gorunum.Ikon("burs") Burs Değerlendirme Puanı</h3></div>
+            <div class="kart-govde">
+                @if (p == null)
+                {
+                    <p class="bos">Öğrenci burs bilgilerini doldurmadığı için puan hesaplanamadı.</p>
+                }
+                else
+                {
+                    <div class="puan-buyuk"><strong class="puan @Gorunum.PuanSinif(p.Puan)">@p.Puan</strong><span>/ 100 @(p.EkPuan > 0 ? $"· öncelik +{p.EkPuan}" : "")</span></div>
+                    <div class="puan-cubuk"><i style="width:@(Math.Min(100, p.Puan))%"></i></div>
+                    @if (p.Elendi)
+                    {
+                        <div class="bant bant-hata" style="font-size:13px">Ön eleme: @string.Join(", ", p.ElemeNedenleri)</div>
+                    }
+                    @if (p.Oncelikli)
+                    {
+                        <div class="bant bant-bilgi" style="font-size:13px">Öncelikli grup: @string.Join(", ", p.OncelikNedenleri)</div>
+                    }
+                    @foreach (var kalem in p.Kalemler)
+                    {
+                        <div class="puan-satir"><span>@kalem.Harf. @kalem.Baslik <small>(@kalem.Deger)</small></span><strong>@kalem.Puan / @kalem.Tavan</strong></div>
+                    }
+                    <div class="puan-satir"><span>Asgari ücret (@k.AsgariUcretTuru.ToLower(Gorunum.Tr))</span><strong>@Gorunum.ParaKurus(k.AsgariUcret)</strong></div>
+                }
+            </div>
+        </section>
+    </div>
+</div>

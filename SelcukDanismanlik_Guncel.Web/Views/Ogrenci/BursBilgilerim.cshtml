@@ -1,0 +1,222 @@
+@model OgrenciBilgiFormu
+@removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    ViewData["Title"] = "Burs Bilgilerim";
+    OgrenciKart kart = ViewBag.Kart;
+    var burslar = kart.Burslar;
+    var digerler = burslar.Where(b => b.BursTuru == Secenekler.DigerBurs).ToList();
+}
+@{
+    void Secim(string ad, string? deger, string[] liste)
+    {
+        <select name="@ad" id="@ad">
+            <option value="">Seçiniz</option>
+            @foreach (var s in liste)
+            {
+                <option value="@s" selected="@(s == deger)">@s</option>
+            }
+        </select>
+    }
+    void Onay(string ad, bool deger, string yazi)
+    {
+        <label class="onay-kutu">
+            <input type="checkbox" name="@ad" value="true" checked="@deger" />
+            <span>@yazi</span>
+        </label>
+        <input type="hidden" name="@ad" value="false" />
+    }
+    void StandartBurs(string tur)
+    {
+        var kayit = burslar.FirstOrDefault(b => b.BursTuru == tur);
+        <form method="post" action="/Ogrenci/StandartBursKaydet" class="kriter-satir" style="flex-wrap:wrap">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="bursTuru" value="@tur" />
+            <div style="min-width:180px">
+                <strong>@tur</strong><br />
+                @if (kayit != null)
+                {
+                    <span class="rozet yesil">Alıyorum · @Gorunum.Para(kayit.AylikTutar) / ay</span>
+                }
+                else
+                {
+                    <span class="rozet">Almıyorum</span>
+                }
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <input class="girdi sayi-girdi" style="width:130px !important" type="number" name="aylikTutar" min="1" max="100000" step="0.01"
+                       value="@(kayit?.AylikTutar.ToString(System.Globalization.CultureInfo.InvariantCulture))" placeholder="Aylık ₺" />
+                <button type="submit" name="aliyor" value="true" class="btn btn-sari btn-kucuk">@(kayit == null ? "Alıyorum" : "Güncelle")</button>
+                @if (kayit != null)
+                {
+                    <button type="submit" name="aliyor" value="false" class="btn btn-kirmizi btn-kucuk">Almıyorum</button>
+                }
+            </div>
+        </form>
+    }
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h1>Burs Bilgilerim</h1>
+        <p>Genel Burs Değerlendirme Formu. Bilgileriniz burs önceliği belirlenirken danışmanınız ve bölüm başkanlığı tarafından görülür.</p>
+    </div>
+</div>
+
+<div class="izgara-2-1">
+    <!-- ================= BURS DEĞERLENDİRME FORMU ================= -->
+    <section class="kart">
+        <div class="kart-baslik"><h3>@Gorunum.Ikon("form") Burs Değerlendirme Formu</h3></div>
+        <div class="kart-govde">
+            <form method="post" action="/Ogrenci/BursBilgilerim">
+                @Html.AntiForgeryToken()
+
+                <div class="form-bolum">
+                    <h4><b>1</b> Aile Durumu</h4>
+                    <div class="form-izgara">
+                        <div class="alan">
+                            <label for="AnneBabaDurumu">Anne - Baba Durumu</label>
+                            @{ Secim("AnneBabaDurumu", Model.AnneBabaDurumu, Secenekler.AnneBabaDurumu); }
+                        </div>
+                        <div class="alan">
+                            <label for="SehitGaziYakinligi">Şehit / Gazi Yakınlığı</label>
+                            @{ Secim("SehitGaziYakinligi", Model.SehitGaziYakinligi, Secenekler.SehitGazi); }
+                        </div>
+                        <div class="alan">
+                            <label for="AnneMeslek">Anne Mesleği</label>
+                            <input type="text" id="AnneMeslek" name="AnneMeslek" value="@Model.AnneMeslek" maxlength="100" />
+                        </div>
+                        <div class="alan">
+                            <label for="BabaMeslek">Baba Mesleği</label>
+                            <input type="text" id="BabaMeslek" name="BabaMeslek" value="@Model.BabaMeslek" maxlength="100" />
+                        </div>
+                        <div class="alan">
+                            <label for="AileIkametIl">Ailenin Yaşadığı İl</label>
+                            @{ Secim("AileIkametIl", Model.AileIkametIl, Secenekler.Iller); }
+                        </div>
+                        <div class="alan">
+                            <label for="AileKonutu">Ailenin Oturduğu Ev</label>
+                            @{ Secim("AileKonutu", Model.AileKonutu, Secenekler.AileKonutu); }
+                        </div>
+                        <div class="alan tam">
+                            @{ Onay("AiledeEngelliBirey", Model.AiledeEngelliBirey, "Ailede bakıma muhtaç / engelli birey var"); }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-bolum">
+                    <h4><b>2</b> Gelir</h4>
+                    <div class="form-izgara">
+                        <div class="alan">
+                            <label for="AileBireySayisi">Ailedeki Birey Sayısı</label>
+                            <input type="number" id="AileBireySayisi" name="AileBireySayisi" value="@Model.AileBireySayisi" min="1" max="30" />
+                            <small>Siz dahil, aynı evde yaşayanlar</small>
+                        </div>
+                        <div class="alan">
+                            <label for="AylikAileGeliri">Ailenin Aylık Toplam Net Geliri (₺)</label>
+                            <input type="number" id="AylikAileGeliri" name="AylikAileGeliri" value="@(Model.AylikAileGeliri?.ToString(System.Globalization.CultureInfo.InvariantCulture))" min="0" step="0.01" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-bolum">
+                    <h4><b>3</b> Kardeşler</h4>
+                    <div class="form-izgara">
+                        <div class="alan">
+                            <label for="KardesSayisi">Kardeş Sayısı</label>
+                            <input type="number" id="KardesSayisi" name="KardesSayisi" value="@Model.KardesSayisi" min="0" max="20" />
+                        </div>
+                        <div class="alan">
+                            <label for="UniversitedeOkuyanKardes">Üniversitede Okuyan Kardeş</label>
+                            <input type="number" id="UniversitedeOkuyanKardes" name="UniversitedeOkuyanKardes" value="@Model.UniversitedeOkuyanKardes" min="0" max="20" />
+                        </div>
+                        <div class="alan">
+                            <label for="OrtaogretimdeOkuyanKardes">Ortaöğretimde Okuyan Kardeş</label>
+                            <input type="number" id="OrtaogretimdeOkuyanKardes" name="OrtaogretimdeOkuyanKardes" value="@Model.OrtaogretimdeOkuyanKardes" min="0" max="20" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-bolum">
+                    <h4><b>4</b> Barınma ve Çalışma</h4>
+                    <div class="form-izgara">
+                        <div class="alan">
+                            <label for="Barinma">Öğrenim Süresince Kaldığınız Yer</label>
+                            @{ Secim("Barinma", Model.Barinma, Secenekler.Barinma); }
+                        </div>
+                        <div class="alan">
+                            <label for="CalismaDurumu">Çalışma Durumunuz</label>
+                            @{ Secim("CalismaDurumu", Model.CalismaDurumu, Secenekler.Calisma); }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-bolum">
+                    <h4><b>5</b> Diğer Durumlar</h4>
+                    <div class="form-izgara">
+                        <div class="alan">@{ Onay("MilliSporcu", Model.MilliSporcu, "Milli sporcuyum"); }</div>
+                        <div class="alan">@{ Onay("Afetzede", Model.Afetzede, "Son 1 yılda afet (deprem, sel vb.) yaşadım"); }</div>
+                        <div class="alan tam">@{ Onay("BirdenFazlaGayrimenkulVeyaArac", Model.BirdenFazlaGayrimenkulVeyaArac, "Ailemin birden fazla gayrimenkulü veya aracı var"); }</div>
+                    </div>
+                </div>
+
+                <label class="onay-kutu">
+                    <input type="checkbox" name="BeyanOnay" value="true" checked="@Model.BeyanOnay" required />
+                    <span>Verdiğim bilgilerin doğru olduğunu, yanlış beyan hâlinde burstan yararlanamayacağımı kabul ediyorum.</span>
+                </label>
+                <input type="hidden" name="BeyanOnay" value="false" />
+
+                <div class="form-alt">
+                    <span>@(Model.GuncellemeTarihi.HasValue ? "Son güncelleme: " + Gorunum.TarihSaat(Model.GuncellemeTarihi.Value) : "Henüz kaydedilmedi")</span>
+                    <button type="submit" class="btn btn-sari">@Gorunum.Ikon("tik") Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- ================= ALDIĞIM BURSLAR ================= -->
+    <section class="kart" id="burslar">
+        <div class="kart-baslik"><h3>@Gorunum.Ikon("burs") Aldığım Burslar</h3><span>Toplam: @Gorunum.Para(kart.AylikBursToplami) / ay</span></div>
+        <div class="kart-govde" style="padding:8px 4px 16px">
+            @{ StandartBurs(Secenekler.KykBursu); StandartBurs(Secenekler.KykKredisi); }
+
+            <div style="padding:12px 16px 0">
+                <h5 class="alt-baslik">Diğer Burslar</h5>
+                @if (digerler.Count == 0)
+                {
+                    <p class="bos">Başka burs eklenmemiş.</p>
+                }
+                else
+                {
+                    <ul class="mini-liste">
+                        @foreach (var b in digerler)
+                        {
+                            <li>
+                                <span><strong>@Gorunum.Para(b.AylikTutar)</strong> / ay @(string.IsNullOrWhiteSpace(b.KurumAdi) ? "" : "· " + b.KurumAdi)</span>
+                                <form method="post" action="/Ogrenci/BursSil" data-onay="Bu burs kaydı silinsin mi?">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@b.Id" />
+                                    <button type="submit" class="btn btn-kirmizi btn-kucuk">Sil</button>
+                                </form>
+                            </li>
+                        }
+                    </ul>
+                }
+
+                <form method="post" action="/Ogrenci/DigerBursEkle" style="margin-top:12px">
+                    @Html.AntiForgeryToken()
+                    <div class="form-izgara">
+                        <div class="alan">
+                            <label for="aylikTutar">Aylık Miktar (₺)</label>
+                            <input type="number" id="aylikTutar" name="aylikTutar" min="1" max="100000" step="0.01" required />
+                        </div>
+                        <div class="alan">
+                            <label for="kurumAdi">Kurum Adı <small style="display:inline">(isteğe bağlı)</small></label>
+                            <input type="text" id="kurumAdi" name="kurumAdi" maxlength="100" />
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-cizgili btn-kucuk" style="margin-top:10px">@Gorunum.Ikon("arti") Burs Ekle</button>
+                </form>
+            </div>
+        </div>
+    </section>
+</div>

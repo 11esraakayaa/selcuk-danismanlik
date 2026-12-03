@@ -1,0 +1,107 @@
+@model IzinlerSayfa
+@{
+    ViewData["Title"] = Model.BolumBaskani ? "Danışman İzinleri" : "İzinlerim";
+    var bugun = DateTime.Today;
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p>@(Model.BolumBaskani
+            ? "Bölümünüzdeki danışmanların izin ve görevlendirmeleri. İzin süresince öğrenciler vekil danışmanı görür."
+            : "İzin / görevlendirme kayıtlarınız. İzin süresince öğrencileriniz bitiş tarihini ve vekil danışmanı görür.")</p>
+    </div>
+</div>
+
+<section class="kart">
+    <div class="kart-baslik"><h3>@Gorunum.Ikon("arti") Yeni İzin Kaydı</h3></div>
+    <div class="kart-govde">
+        <form method="post" action="/Izinler/Ekle" class="form-izgara">
+            @Html.AntiForgeryToken()
+            @if (Model.BolumBaskani)
+            {
+                <div class="alan">
+                    <label for="sicilNo">Danışman</label>
+                    <select id="sicilNo" name="sicilNo" required>
+                        @foreach (var p in Model.Personeller)
+                        {
+                            <option value="@p.SicilNo" selected="@(p.SicilNo == Model.BenimSicilNo)">@p.TamAd (@p.SicilNo)</option>
+                        }
+                    </select>
+                </div>
+            }
+            <div class="alan">
+                <label for="tur">İzin türü</label>
+                <select id="tur" name="tur" required>
+                    @foreach (var t in Secenekler.IzinTurleri) { <option>@t</option> }
+                </select>
+            </div>
+            <div class="alan">
+                <label for="baslangic">Başlangıç</label>
+                <input type="date" id="baslangic" name="baslangic" value="@bugun.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="alan">
+                <label for="bitis">Bitiş</label>
+                <input type="date" id="bitis" name="bitis" value="@bugun.AddDays(7).ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="alan">
+                <label for="vekilSicilNo">Vekil danışman</label>
+                <select id="vekilSicilNo" name="vekilSicilNo">
+                    <option value="">— Yok —</option>
+                    @foreach (var p in Model.Personeller.Where(p => Model.BolumBaskani || p.SicilNo != Model.BenimSicilNo))
+                    {
+                        <option value="@p.SicilNo">@p.TamAd</option>
+                    }
+                </select>
+            </div>
+            <div class="alan tam">
+                <label for="aciklama">Açıklama (isteğe bağlı)</label>
+                <input type="text" id="aciklama" name="aciklama" maxlength="300" placeholder="Ör. Yurt dışı konferans görevlendirmesi" />
+            </div>
+            <div><button type="submit" class="btn btn-sari">Kaydet</button></div>
+        </form>
+    </div>
+</section>
+
+<section class="kart">
+    <div class="kart-baslik"><h3>@Gorunum.Ikon("takvim") Kayıtlar</h3><span>Son 90 gün ve sonrası · @Model.Izinler.Count kayıt</span></div>
+    <div class="tablo-kutu">
+        <table class="tablo">
+            <thead>
+                <tr>@if (Model.BolumBaskani) { <th>Danışman</th> }<th>Tür</th><th>Tarih</th><th>Durum</th><th>Vekil</th><th>Açıklama</th><th>Kaydeden</th><th class="sag"></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Izinler.Count == 0)
+                {
+                    <tr><td colspan="8" class="bos-satir">İzin kaydı yok.</td></tr>
+                }
+                @foreach (var i in Model.Izinler)
+                {
+                    <tr>
+                        @if (Model.BolumBaskani) { <td><strong>@Model.Ad(i.SicilNo)</strong></td> }
+                        <td>@i.Tur</td>
+                        <td>@i.Baslangic.ToString("dd.MM.yyyy") – @i.Bitis.ToString("dd.MM.yyyy")</td>
+                        <td>
+                            @if (i.Aktif(bugun)) { <span class="rozet sari">Şu an izinde</span> }
+                            else if (i.Gelecek(bugun)) { <span class="rozet mavi">Planlandı</span> }
+                            else { <span class="rozet">Bitti</span> }
+                        </td>
+                        <td>@(i.VekilSicilNo == null ? "—" : Model.Ad(i.VekilSicilNo))</td>
+                        <td>@i.Aciklama</td>
+                        <td><small>@i.KaydedenAdSoyad<br />@Gorunum.TarihSaat(i.KayitTarihi)</small></td>
+                        <td class="sag">
+                            @if (Model.BolumBaskani || i.SicilNo == Model.BenimSicilNo)
+                            {
+                                <form method="post" action="/Izinler/Sil" data-onay="Bu izin kaydı silinsin mi?">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@i.Id" />
+                                    <button type="submit" class="btn btn-gri btn-kucuk">Sil</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
